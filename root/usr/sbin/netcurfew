@@ -6,6 +6,9 @@
 //   netcurfew sync            apply rules from current config
 //   netcurfew status          JSON status
 //   netcurfew pause <min>     lift schedules for N minutes (0 = cancel)
+//   netcurfew block <mac>     cut a device off until unblocked (pause does not lift it)
+//   netcurfew unblock <mac>   undo a manual block
+//   netcurfew version         print the version
 //   netcurfew oui-update      download the MAC vendor database
 //   netcurfew stop            remove the nftables table
 'use strict';
@@ -55,11 +58,17 @@ if (cmd == 'daemon') {
 	core.set_pause(+(ARGV[1] ?? 0));
 	locked(() => core.sync(core.load_config()));
 	system(`logger -t netcurfew "pause ${+(ARGV[1] ?? 0)} min"`);
+} else if (cmd == 'block' || cmd == 'unblock') {
+	let r = locked(() => core.set_device(ARGV[1], { blocked: cmd == 'block' }));
+	if (r?.error) { warn(`netcurfew: ${r.error}\n`); exit(1); }
+	locked(() => core.sync(core.load_config()));
+} else if (cmd == 'version') {
+	print(core.VERSION, '\n');
 } else if (cmd == 'oui-update') {
 	printf('%J\n', core.oui_update());
 } else if (cmd == 'stop') {
 	core.remove_rules();
 } else {
-	warn('usage: netcurfew daemon|tick|sync|status|pause <min>|oui-update|stop\n');
+	warn('usage: netcurfew daemon|tick|sync|status|pause <min>|block <mac>|unblock <mac>|version|oui-update|stop\n');
 	exit(1);
 }

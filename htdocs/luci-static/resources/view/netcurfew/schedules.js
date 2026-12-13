@@ -30,8 +30,8 @@ return view.extend({
 		const devices = (st.devices || []).filter(d => !d.relay)
 			.sort((a, b) => (a.label || a.hostname || a.mac).localeCompare(b.label || b.hostname || b.mac));
 
-		nc.header(st.enabled);
-		poll.add(() => callStatus().then(r => nc.header(r.enabled)), 30);
+		nc.header(st.enabled, st.version);
+		poll.add(() => callStatus().then(r => nc.header(r.enabled, r.version)), 30);
 
 		const icon = id => uci.get('netcurfew', id, 'icon');
 		const gname = id => (icon(id) ? icon(id) + ' ' : '') + (uci.get('netcurfew', id, 'title') || id);

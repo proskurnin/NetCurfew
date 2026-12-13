@@ -7,6 +7,27 @@ msgstr ""
 msgid "Filtering is disabled"
 msgstr ""
 
+msgid "Release notes"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "NetCurfew release notes"
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "The page is version %s, the service is version %s. Reload the page or reinstall."
+msgstr ""
+
+msgid "installed"
+msgstr ""
+
+msgid "Could not load release notes."
+msgstr ""
+
 msgid "Not assigned"
 msgstr ""
 
@@ -55,6 +76,9 @@ msgstr ""
 msgid "Last seen"
 msgstr ""
 
+msgid "No internet: turned off manually"
+msgstr ""
+
 msgid "No internet: not assigned to a group"
 msgstr ""
 
@@ -91,6 +115,9 @@ msgstr ""
 msgid "No schedule restricts internet right now."
 msgstr ""
 
+msgid "Turned off manually: %s."
+msgstr ""
+
 msgid "%d unassigned devices have no internet. Assign them to a group in the table below."
 msgstr ""
 
@@ -118,7 +145,7 @@ msgstr ""
 msgid "Cancel pause"
 msgstr ""
 
-msgid "Unassigned devices stay without internet."
+msgid "Unassigned and manually turned off devices stay without internet."
 msgstr ""
 
 msgid "Packets dropped: %d. Device list updated %s."
@@ -131,6 +158,18 @@ msgid "— not assigned —"
 msgstr ""
 
 msgid "label"
+msgstr ""
+
+msgid "Give internet back to this device"
+msgstr ""
+
+msgid "Cut this device off until you turn it back on. A pause does not lift this."
+msgstr ""
+
+msgid "Turn on"
+msgstr ""
+
+msgid "Turn off"
 msgstr ""
 
 msgid "Forget this device"
@@ -146,6 +185,9 @@ msgid "The device hides its real MAC address (private/random address), so the ve
 msgstr ""
 
 msgid "unknown vendor"
+msgstr ""
+
+msgid "Turned off"
 msgstr ""
 
 msgid "No internet"
@@ -179,6 +221,9 @@ msgid "Search: label, name, MAC, vendor, IP"
 msgstr ""
 
 msgid "Any status"
+msgstr ""
+
+msgid "Turned off manually"
 msgstr ""
 
 msgid "Add device"

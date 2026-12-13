@@ -18,6 +18,10 @@
 import * as fs from 'fs';
 import { cursor } from 'uci';
 
+// Keep in sync with PKG_VERSION in Makefile and the top entry of releases.json
+// (tools/release.py checks this).
+export const VERSION = '1.1.0';
+
 const RUN = '/tmp/netcurfew';
 const STATE = '/etc/netcurfew';
 const OUI_DB = STATE + '/oui.txt.gz';
@@ -133,6 +137,7 @@ export function load_config() {
 		cfg.devices[mac] = {
 			sid: s['.name'], mac, label: s.label ?? '',
 			group: s.group ?? '', added: +(s.added ?? 0),
+			blocked: s.blocked == '1',
 		};
 	});
 
@@ -426,12 +431,12 @@ export function evaluate(cfg, live) {
 		let d = cfg.devices[mac] ?? { mac, label: '', group: '' };
 		let g = groups[d.group];
 		let state = 'allowed', reason = null;
-		if (!g) {
+		if (g) g.devices++;
+		// Manual block wins over everything and is not lifted by a pause.
+		if (d.blocked) { state = 'blocked'; reason = 'manual'; }
+		else if (!g) {
 			if (cfg.block_unassigned) { state = 'blocked'; reason = 'unassigned'; }
-		} else {
-			g.devices++;
-			if (g.blocked) { state = 'blocked'; reason = 'schedule'; }
-		}
+		} else if (g.blocked) { state = 'blocked'; reason = 'schedule'; }
 		devices[mac] = { state, reason, group: g ? d.group : '' };
 	}
 
@@ -535,20 +540,20 @@ export function status(cfg, r) {
 		let d = cfg.devices[mac] ?? {};
 		let l = live.devices[mac] ?? {};
 		let e = ev.devices[mac] ?? {};
-		let g = ev.groups[e.group];
+		let g = e.reason == 'schedule' ? ev.groups[e.group] : null;
 		push(devices, {
 			mac, label: d.label ?? '', group: e.group ?? '',
 			hostname: l.hostname ?? '', ip: l.ip ?? '', vendor: l.vendor ?? '', random: !!l.random,
 			online: !!l.online, ssid: l.wifi?.ssid ?? '', band: l.wifi?.band ?? '', signal: l.wifi?.signal,
 			via: l.via ?? '', relay: !!l.relay,
 			first: l.first ?? d.added ?? 0, last: l.last ?? 0,
-			blocked: cfg.enabled && e.state == 'blocked', reason: e.reason,
+			blocked: cfg.enabled && e.state == 'blocked', reason: e.reason, manual: !!d.blocked,
 			schedules: g?.by ?? [], until: g?.until,
 		});
 	}
 
 	return {
-		now: time(), enabled: cfg.enabled, block_unassigned: cfg.block_unassigned,
+		version: VERSION, now: time(), enabled: cfg.enabled, block_unassigned: cfg.block_unassigned,
 		paused_until: ev.paused, scanned: live.ts, dropped: dropped(), ok: r.ok,
 		groups: map(cfg.group_order, gid => ev.groups[gid]),
 		schedules: map(cfg.schedules, s => ({ id: s.id, name: s.name, enabled: s.enabled, active: s.active })),
@@ -586,6 +591,11 @@ export function set_device(mac, fields) {
 	if (exists(fields, 'group')) {
 		if (fields.group != '') c.set('netcurfew_devices', sid, 'group', fields.group);
 		else c.delete('netcurfew_devices', sid, 'group');
+	}
+	if (exists(fields, 'blocked')) {
+		if (fields.blocked) c.set('netcurfew_devices', sid, 'blocked', '1');
+		else c.delete('netcurfew_devices', sid, 'blocked');
+		system(['logger', '-t', 'netcurfew', `${fields.blocked ? 'blocked' : 'unblocked'} ${mac} manually`]);
 	}
 	c.commit('netcurfew_devices');
 	return { ok: true };

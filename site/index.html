@@ -323,14 +323,15 @@ footer a { color: #fff; }
 		<div class="frame">
 			<div class="bar"><i></i><i></i><i></i><span>192.168.1.1/cgi-bin/luci/admin/services/netcurfew</span></div>
 			<div class="viewport">
-				<img data-shot="devices" lang="ru" src="img/devices-ru.webp" alt="Вкладка «Устройства»" width="2560" height="2258">
-				<img data-shot="devices" lang="en" src="img/devices-en.webp" alt="Devices tab" width="2560" height="2222">
+				<img data-shot="devices" lang="ru" src="img/devices-ru.webp" alt="Вкладка «Устройства»" width="2560" height="2318">
+				<img data-shot="devices" lang="en" src="img/devices-en.webp" alt="Devices tab" width="2560" height="2282">
 				<img data-shot="schedules" lang="ru" src="img/schedules-ru.webp" alt="Вкладка «Расписания»" width="2560" height="1665" loading="lazy" hidden>
 				<img data-shot="schedules" lang="en" src="img/schedules-en.webp" alt="Schedules tab" width="2560" height="1665" loading="lazy" hidden>
 			</div>
 		</div>
 		<div class="callouts">
-			<div><b>● On / ● Off</b><span lang="ru">Над вкладками всегда видно, включён ли фильтр.</span><span lang="en">The header always shows whether filtering is on.</span></div>
+			<div><b>● On · v1.1.0</b><span lang="ru">Над вкладками видно, включён ли фильтр, и версию; по клику на версию — что нового.</span><span lang="en">The header shows whether filtering is on and the version; click the version for release notes.</span></div>
+			<div><b><span lang="ru">⏻ Отключить</span><span lang="en">⏻ Turn off</span></b><span lang="ru">Любое устройство можно отключить одной кнопкой — до тех пор, пока не включите обратно.</span><span lang="en">Cut any device off with one button, until you turn it back on.</span></div>
 			<div><b><span lang="ru">Сортировка и фильтры</span><span lang="en">Sort &amp; filter</span></b><span lang="ru">По любой колонке, по группе, статусу и поиску.</span><span lang="en">By any column, group, status or search.</span></div>
 			<div><b><span lang="ru">Пауза с отсчётом</span><span lang="en">Pause with countdown</span></b><span lang="ru">30 мин, 1 ч, 2 ч или своё число минут.</span><span lang="en">30 min, 1 h, 2 h or any number of minutes.</span></div>
 		</div>
@@ -346,12 +347,13 @@ footer a { color: #fff; }
 			<div><b><span lang="ru">Группы с иконками</span><span lang="en">Groups with icons</span></b><span lang="ru">🧒 Дети, 🧑 Взрослые, 🏠 Умный дом, 📡 Сеть — или свои, сколько угодно.</span><span lang="en">🧒 Kids, 🧑 Adults, 🏠 Smart home, 📡 Network — or your own, as many as you like.</span></div>
 			<div><b><span lang="ru">Несколько расписаний</span><span lang="en">Several schedules</span></b><span lang="ru">«Без интернета в это время» или «интернет только в это время», дни недели, ночные окна через полночь.</span><span lang="en">"No internet during this time" or "internet only during this time", weekdays, overnight windows.</span></div>
 			<div><b><span lang="ru">Условия</span><span lang="en">Conditions</span></b><span lang="ru">Период дат (каникулы) и присутствие устройства: «пока телефона родителей нет дома».</span><span lang="en">Date range (holidays) and device presence: "while the parents' phone is away".</span></div>
+			<div><b><span lang="ru">Ручное отключение</span><span lang="en">Manual off switch</span></b><span lang="ru">Кнопка «Отключить» у каждого устройства: без интернета, пока не включите. Пауза это не снимает.</span><span lang="en">A Turn off button on every device: no internet until you turn it back on. A pause doesn't lift it.</span></div>
 			<div><b><span lang="ru">Неразобранные — без сети</span><span lang="en">Unassigned stay offline</span></b><span lang="ru">Новый телефон или случайный MAC не обойдут правила. Пауза это не снимает.</span><span lang="en">A new phone or a random MAC can't skip the rules. Pause doesn't lift this.</span></div>
 			<div><b><span lang="ru">Производитель по MAC</span><span lang="en">Vendor by MAC</span></b><span lang="ru">Локальная база OUI (~400 КБ), без запросов в интернет при каждом устройстве.</span><span lang="en">Local OUI database (~400 KB), no online lookups per device.</span></div>
 			<div><b><span lang="ru">Wi-Fi-репитеры</span><span lang="en">Wi-Fi repeaters</span></b><span lang="ru">Клиенты за репитером, подменяющим MAC, различаются по IP — блокировка одного не отключает всех.</span><span lang="en">Clients behind a MAC-translating repeater are told apart by IP — blocking one doesn't cut off the rest.</span></div>
 			<div><b><span lang="ru">Прозрачный прокси</span><span lang="en">Transparent proxies</span></b><span lang="ru">sing-box, Xray, Clash, v2ray — фильтр срабатывает раньше них.</span><span lang="en">sing-box, Xray, Clash, v2ray — the filter acts before them.</span></div>
 			<div><b><span lang="ru">Лёгкий</span><span lang="en">Lightweight</span></b><span lang="ru">ucode + nftables, проверка раз в минуту и при выдаче DHCP-адреса. Правила переписываются, только если что-то изменилось.</span><span lang="en">ucode + nftables, a check every minute and on DHCP events. Rules are rewritten only when something changed.</span></div>
-			<div><b><span lang="ru">Командная строка</span><span lang="en">Command line</span></b><span class="mono" style="font-size:14px">netcurfew status · pause 60 · tick</span></div>
+			<div><b><span lang="ru">Командная строка</span><span lang="en">Command line</span></b><span class="mono" style="font-size:14px">netcurfew status · pause 60 · block &lt;mac&gt; · version</span></div>
 		</div>
 	</div>
 </section>
@@ -398,7 +400,7 @@ footer a { color: #fff; }
 
 <footer>
 	<div class="wrap">
-		<div>NetCurfew · <a href="https://github.com/proskurnin/NetCurfew">GitHub</a> · Apache-2.0</div>
+		<div>NetCurfew <a href="https://github.com/proskurnin/NetCurfew/blob/main/CHANGELOG.md">v1.1.0</a> · <a href="https://github.com/proskurnin/NetCurfew">GitHub</a> · Apache-2.0</div>
 		<div>made with <span class="heart">♥</span> by Roman A. Proskurnin</div>
 	</div>
 </footer>

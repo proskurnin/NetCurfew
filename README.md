@@ -21,6 +21,8 @@ randomized Wi-Fi address cannot skip the rules.
   (from the Wireshark OUI database), Wi-Fi/wired, first and last seen. You can sort
   by any column, filter by text, group or status, and edit the label and group inline.
   Changes are saved as soon as you make them.
+- **Manual off switch.** A *Turn off* button on every device cuts it off until
+  you turn it back on. A pause does not lift it.
 - **Unassigned devices have no internet.** Whitelist mode is the default. You can
   switch to blacklist mode, where only scheduled groups are restricted.
 - **Groups with icons** (🧒 Kids, 🧑 Adults, 🏠 Smart home, 📡 Network…), any
@@ -42,6 +44,8 @@ randomized Wi-Fi address cannot skip the rules.
   Cudy/TP-Link/Xiaomi extenders in repeater mode, are detected. Clients behind them
   are matched by IP plus the repeater's MAC, so blocking one of them does not cut
   off the whole repeater.
+- **Versioned.** The header shows *NetCurfew ● On v1.1.0*; click the version to
+  read the release notes ([CHANGELOG.md](CHANGELOG.md)).
 - **English and Russian UI.**
 
 ## Requirements
@@ -130,8 +134,18 @@ Files:
 | `/etc/netcurfew/` | first-seen history, vendor database |
 | `/tmp/netcurfew/` | runtime state (`live.json`) |
 
-Command line: `netcurfew status`, `netcurfew pause 60`, `netcurfew pause 0`, `netcurfew tick`,
-`netcurfew oui-update`.
+Command line: `netcurfew status`, `netcurfew pause 60`, `netcurfew pause 0`,
+`netcurfew block <mac>`, `netcurfew unblock <mac>`, `netcurfew tick`,
+`netcurfew oui-update`, `netcurfew version`.
+
+## Releases
+
+Release notes live in `htdocs/luci-static/resources/netcurfew/releases.json`;
+LuCI shows them when you click the version, and `CHANGELOG.md` is generated
+from the same file. To release: add an entry on top of `releases.json`, bump
+`PKG_VERSION` in the Makefile and `VERSION` in `core.uc`, run
+`python3 tools/release.py` (it checks that the three match and rewrites
+`CHANGELOG.md`), commit and tag `vX.Y.Z`.
 
 ## Translations
 
@@ -162,6 +176,7 @@ Apache-2.0
   MAC-адрес не обойдут правила.
 - Кнопки «Дать интернет всем на 30 мин / 1 ч / 2 ч» и поле для своего значения,
   с обратным отсчётом. Неразобранные устройства пауза не включает.
+- Кнопка «Отключить» у каждого устройства: без интернета, пока не включите обратно.
 - Таблицу устройств можно сортировать и фильтровать. Подпись и группа
   сохраняются сразу после изменения.
 - Работает при включённом прозрачном прокси (sing-box, xray и т. п.) и с

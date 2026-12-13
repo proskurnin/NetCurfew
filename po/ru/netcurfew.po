@@ -112,8 +112,6 @@ msgstr "Применить"
 msgid "Cancel pause"
 msgstr "Отменить паузу"
 
-msgid "Unassigned devices stay without internet."
-msgstr "Неразобранные устройства остаются без интернета."
 
 msgid "Packets dropped: %d. Device list updated %s."
 msgstr "Отсечено пакетов: %d. Список устройств обновлён %s."
@@ -404,3 +402,51 @@ msgstr "производитель неизвестен"
 
 msgid "— none —"
 msgstr "— нет —"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Could not load release notes."
+msgstr "Не удалось загрузить заметки о выпуске."
+
+msgid "Cut this device off until you turn it back on. A pause does not lift this."
+msgstr "Отключить интернет этому устройству, пока его не включат обратно. Пауза это не снимает."
+
+msgid "Give internet back to this device"
+msgstr "Вернуть интернет этому устройству"
+
+msgid "Loading…"
+msgstr "Загрузка…"
+
+msgid "NetCurfew release notes"
+msgstr "Что нового в NetCurfew"
+
+msgid "No internet: turned off manually"
+msgstr "Без интернета: отключено вручную"
+
+msgid "Release notes"
+msgstr "Что нового"
+
+msgid "The page is version %s, the service is version %s. Reload the page or reinstall."
+msgstr "Страница версии %s, служба версии %s. Обновите страницу или переустановите."
+
+msgid "Turn off"
+msgstr "Отключить"
+
+msgid "Turn on"
+msgstr "Включить"
+
+msgid "Turned off"
+msgstr "Отключено"
+
+msgid "Turned off manually"
+msgstr "Отключено вручную"
+
+msgid "Turned off manually: %s."
+msgstr "Отключены вручную: %s."
+
+msgid "Unassigned and manually turned off devices stay without internet."
+msgstr "Неразобранные и отключённые вручную устройства остаются без интернета."
+
+msgid "installed"
+msgstr "установлена"

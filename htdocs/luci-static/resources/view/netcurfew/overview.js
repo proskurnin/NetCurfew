@@ -11,7 +11,7 @@
 
 const callStatus = rpc.declare({ object: 'luci.netcurfew', method: 'status', expect: { '': {} } });
 const callRefresh = rpc.declare({ object: 'luci.netcurfew', method: 'refresh', expect: { '': {} } });
-const callSetDevice = rpc.declare({ object: 'luci.netcurfew', method: 'set_device', params: ['mac', 'label', 'group'], expect: { '': {} } });
+const callSetDevice = rpc.declare({ object: 'luci.netcurfew', method: 'set_device', params: ['mac', 'label', 'group', 'blocked'], expect: { '': {} } });
 const callDelDevice = rpc.declare({ object: 'luci.netcurfew', method: 'del_device', params: ['mac'], expect: { '': {} } });
 const callPause = rpc.declare({ object: 'luci.netcurfew', method: 'pause', params: ['minutes'], expect: { '': {} } });
 
@@ -61,7 +61,7 @@ function ipNum(ip) {
 // Sort keys. The table shows them in merged columns (see LAYOUT), each
 // sub-title in a header is clickable on its own.
 const COLUMNS = [
-	{ key: 'state', title: _('Status'), val: d => stateRank(d) },
+	{ key: 'state', title: _('Status'), val: d => d.manual ? -1 : stateRank(d) },
 	{ key: 'label', title: _('Owner / label'), val: d => (d.label || '').toLowerCase() || '￿' },
 	{ key: 'group', title: _('Group'), val: d => d.group ? groupTitle(d.group).toLowerCase() : '' },
 	{ key: 'hostname', title: _('Device name'), val: d => (d.hostname || '').toLowerCase() || '￿' },
@@ -86,6 +86,7 @@ const LAYOUT = [
 
 function statusText(d) {
 	if (d.blocked) {
+		if (d.reason == 'manual') return _('No internet: turned off manually');
 		if (d.reason == 'unassigned') return _('No internet: not assigned to a group');
 		const by = (d.schedules || []).join(', ');
 		return d.until ? _('No internet until %s (%s)').format(d.until, by) : _('No internet (%s)').format(by);
@@ -122,6 +123,9 @@ function renderBanner() {
 		} else {
 			lines.push(E('p', { style: 'font-weight:bold' }, T(_('No schedule restricts internet right now.'))));
 		}
+		const manual = (st.devices || []).filter(d => d.manual);
+		if (manual.length)
+			lines.push(E('p', { style: 'color:#c00' }, T(_('Turned off manually: %s.').format(manual.map(d => d.label || d.hostname || d.mac.toUpperCase()).join(', ')))));
 		if (st.block_unassigned && unassigned.length)
 			lines.push(E('p', { style: 'color:#c00' }, T(_('%d unassigned devices have no internet. Assign them to a group in the table below.').format(unassigned.length))));
 	}
@@ -140,7 +144,7 @@ function renderBanner() {
 			else ui.addNotification(null, E('p', {}, T(_('Enter minutes from 1 to 1440.'))), 'warning');
 		} }, T(_('Apply'))),
 		st.paused_until ? E('button', { class: 'cbi-button cbi-button-negative', click: () => pause(0) }, T(_('Cancel pause'))) : '',
-		E('div', { style: 'color:#888;font-size:90%;margin-top:4px' }, T(_('Unassigned devices stay without internet.'))),
+		E('div', { style: 'color:#888;font-size:90%;margin-top:4px' }, T(_('Unassigned and manually turned off devices stay without internet.'))),
 	]) : '';
 
 	const foot = E('p', { style: 'color:#888;margin-top:6px' }, T(
@@ -165,8 +169,8 @@ function flash(el, ok) {
 	setTimeout(() => el.style.outline = '', 1500);
 }
 
-function save(el, mac, label, group) {
-	return callSetDevice(mac, label, group).then(r => {
+function save(el, mac, label, group, blocked) {
+	return callSetDevice(mac, label, group, blocked).then(r => {
 		if (r.error) throw new Error(r.error);
 		flash(el, true);
 		update(r, true);
@@ -201,6 +205,15 @@ function renderRow(d) {
 	const stColor = d.blocked ? '#c00' : (d.online ? '#2a2' : '#999');
 	const stIcon = d.blocked ? '⛔ ' : (d.online ? '● ' : '○ ');
 
+	// Manual on/off. Not offered for repeater uplinks: blocking one would cut
+	// off every client behind it.
+	const toggle = d.relay ? '' : E('button', {
+		class: 'cbi-button ' + (d.manual ? 'cbi-button-positive' : 'cbi-button-negative'),
+		style: 'margin-right:4px;white-space:nowrap',
+		title: d.manual ? _('Give internet back to this device') : _('Cut this device off until you turn it back on. A pause does not lift this.'),
+		click: ev => save(ev.target, d.mac, undefined, undefined, !d.manual)
+	}, T(d.manual ? '▶ ' + _('Turn on') : '⏻ ' + _('Turn off')));
+
 	const del = E('button', { class: 'cbi-button cbi-button-remove', title: _('Forget this device'), click: () => {
 		if (!confirm(_('Forget device %s? If it connects again it will appear as unassigned.').format(d.mac.toUpperCase())))
 			return;
@@ -213,7 +226,7 @@ function renderRow(d) {
 
 	return E('tr', { class: 'tr' }, [
 		E('td', { class: 'td nc-state', style: 'color:' + stColor, 'data-title': _('Status'), title: statusText(d) },
-			[ stIcon + (d.blocked ? _('No internet') : (d.online ? _('Online') : _('Offline'))),
+			[ stIcon + (d.manual ? _('Turned off') : d.blocked ? _('No internet') : (d.online ? _('Online') : _('Offline'))),
 			  d.blocked && d.until ? sub(_('until %s').format(d.until)) : '' ]),
 		E('td', { class: 'td', 'data-title': _('Owner / label') }, [ label,
 			sub(d.hostname || _('name not reported'), _('Device name')) ]),
@@ -225,7 +238,7 @@ function renderRow(d) {
 		E('td', { class: 'td nc-seen', 'data-title': _('Last seen') }, [
 			E('div', {}, T(d.online ? _('now') : fmtTime(d.last))),
 			sub(_('first %s').format(fmtTime(d.first)), _('First seen')) ]),
-		E('td', { class: 'td' }, [ del ]),
+		E('td', { class: 'td', style: 'white-space:nowrap;text-align:right' }, [ toggle, del ]),
 	]);
 }
 
@@ -236,6 +249,7 @@ function visibleDevices() {
 		if (filt.group != '*' && filt.group != '' && d.group != filt.group) return false;
 		if (filt.state == 'online' && !d.online) return false;
 		if (filt.state == 'blocked' && !d.blocked) return false;
+		if (filt.state == 'manual' && !d.manual) return false;
 		if (filt.state == 'offline' && d.online) return false;
 		if (q) {
 			const hay = [d.label, d.hostname, d.mac, d.vendor, d.ip, groupTitle(d.group), connection(d)].join(' ').toLowerCase();
@@ -296,7 +310,7 @@ function update(s, force) {
 	if (!s || s.error) return;
 	st = s;
 	clockSkew = (s.now || Date.now() / 1000) - Date.now() / 1000;
-	nc.header(s.enabled);
+	nc.header(s.enabled, s.version);
 	renderBanner();
 	renderGroupFilter();
 	if (force || !editing()) renderTable();
@@ -318,6 +332,7 @@ return view.extend({
 			E('option', { value: 'online' }, T(_('Online'))),
 			E('option', { value: 'offline' }, T(_('Offline'))),
 			E('option', { value: 'blocked' }, T(_('No internet'))),
+			E('option', { value: 'manual' }, T(_('Turned off manually'))),
 		]);
 
 		const addMac = E('input', { type: 'text', class: 'cbi-input-text', placeholder: 'AA:BB:CC:DD:EE:FF', style: 'width:12em;margin-right:6px' });
@@ -358,7 +373,7 @@ return view.extend({
 		]);
 
 		requestAnimationFrame(() => {
-			nc.header(s.enabled);
+			nc.header(s.enabled, s.version);
 			update(s, true);
 			const g = groupSelect('', null);
 			g.style.marginRight = '6px';

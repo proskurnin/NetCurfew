@@ -25,6 +25,8 @@ return {
 	'luci.netcurfew': {
 		status: { call: () => status() },
 
+		version: { call: () => ({ version: core.VERSION }) },
+
 		refresh: {
 			call: () => {
 				with_lock(() => { core.scan(core.load_config()); });
@@ -33,11 +35,13 @@ return {
 		},
 
 		set_device: {
-			args: { mac: '', label: '', group: '' },
+			args: { mac: '', label: '', group: '', blocked: false },
 			call: (req) => {
 				let f = {};
 				for (let k in ['label', 'group'])
 					if (exists(req.args, k) && req.args[k] != null) f[k] = '' + req.args[k];
+				if (exists(req.args, 'blocked') && req.args.blocked != null)
+					f.blocked = req.args.blocked === true || req.args.blocked == 1 || req.args.blocked == '1';
 				return after_change(with_lock(() => core.set_device(req.args.mac, f)));
 			}
 		},

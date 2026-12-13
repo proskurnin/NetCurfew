@@ -14,8 +14,8 @@ return view.extend({
 	load() { return callStatus(); },
 
 	render(st) {
-		nc.header(st.enabled);
-		poll.add(() => callStatus().then(r => nc.header(r.enabled)), 10);
+		nc.header(st.enabled, st.version);
+		poll.add(() => callStatus().then(r => nc.header(r.enabled, r.version)), 10);
 
 		const m = new form.Map('netcurfew', '');
 
