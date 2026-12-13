@@ -20,7 +20,7 @@ import { cursor } from 'uci';
 
 // Keep in sync with PKG_VERSION in Makefile and the top entry of releases.json
 // (tools/release.py checks this).
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 
 const RUN = '/tmp/netcurfew';
 const STATE = '/etc/netcurfew';

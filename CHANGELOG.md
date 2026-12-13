@@ -2,6 +2,16 @@
 
 Generated from `htdocs/luci-static/resources/netcurfew/releases.json` by `tools/release.py`.
 
+## 1.1.1 — 2026-12-13
+
+- The Turn off / Turn on buttons in the devices table show only an icon (⏻ / ▶); the action is in the tooltip.
+
+<details><summary>По-русски</summary>
+
+- Кнопки «Отключить / Включить» в таблице устройств — только иконка (⏻ / ▶), действие подписано во всплывающей подсказке.
+
+</details>
+
 ## 1.1.0 — 2026-12-13
 
 - Turn off / Turn on button for each device in the Devices table: the device has no internet until you turn it back on. A pause does not lift it. Not offered for repeater uplinks.

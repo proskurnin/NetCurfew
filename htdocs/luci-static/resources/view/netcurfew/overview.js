@@ -209,10 +209,11 @@ function renderRow(d) {
 	// off every client behind it.
 	const toggle = d.relay ? '' : E('button', {
 		class: 'cbi-button ' + (d.manual ? 'cbi-button-positive' : 'cbi-button-negative'),
-		style: 'margin-right:4px;white-space:nowrap',
-		title: d.manual ? _('Give internet back to this device') : _('Cut this device off until you turn it back on. A pause does not lift this.'),
-		click: ev => save(ev.target, d.mac, undefined, undefined, !d.manual)
-	}, T(d.manual ? '▶ ' + _('Turn on') : '⏻ ' + _('Turn off')));
+		style: 'margin-right:4px',
+		title: d.manual ? _('Turn on') : _('Turn off'),
+		'aria-label': d.manual ? _('Turn on') : _('Turn off'),
+		click: ev => save(ev.currentTarget, d.mac, undefined, undefined, !d.manual)
+	}, T(d.manual ? '▶' : '⏻'));
 
 	const del = E('button', { class: 'cbi-button cbi-button-remove', title: _('Forget this device'), click: () => {
 		if (!confirm(_('Forget device %s? If it connects again it will appear as unassigned.').format(d.mac.toUpperCase())))

@@ -44,7 +44,7 @@ randomized Wi-Fi address cannot skip the rules.
   Cudy/TP-Link/Xiaomi extenders in repeater mode, are detected. Clients behind them
   are matched by IP plus the repeater's MAC, so blocking one of them does not cut
   off the whole repeater.
-- **Versioned.** The header shows *NetCurfew ● On v1.1.0*; click the version to
+- **Versioned.** The header shows *NetCurfew ● On v1.1.1*; click the version to
   read the release notes ([CHANGELOG.md](CHANGELOG.md)).
 - **English and Russian UI.**
 

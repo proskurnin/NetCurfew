@@ -1,6 +1,18 @@
 {
 	"releases": [
 		{
+			"version": "1.1.1",
+			"date": "2026-12-13",
+			"notes": {
+				"en": [
+					"The Turn off / Turn on buttons in the devices table show only an icon (⏻ / ▶); the action is in the tooltip."
+				],
+				"ru": [
+					"Кнопки «Отключить / Включить» в таблице устройств — только иконка (⏻ / ▶), действие подписано во всплывающей подсказке."
+				]
+			}
+		},
+		{
 			"version": "1.1.0",
 			"date": "2026-12-13",
 			"notes": {

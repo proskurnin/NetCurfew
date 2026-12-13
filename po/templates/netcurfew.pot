@@ -160,12 +160,6 @@ msgstr ""
 msgid "label"
 msgstr ""
 
-msgid "Give internet back to this device"
-msgstr ""
-
-msgid "Cut this device off until you turn it back on. A pause does not lift this."
-msgstr ""
-
 msgid "Turn on"
 msgstr ""
 

@@ -409,11 +409,7 @@ msgstr "Закрыть"
 msgid "Could not load release notes."
 msgstr "Не удалось загрузить заметки о выпуске."
 
-msgid "Cut this device off until you turn it back on. A pause does not lift this."
-msgstr "Отключить интернет этому устройству, пока его не включат обратно. Пауза это не снимает."
 
-msgid "Give internet back to this device"
-msgstr "Вернуть интернет этому устройству"
 
 msgid "Loading…"
 msgstr "Загрузка…"
