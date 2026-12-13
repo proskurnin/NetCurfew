@@ -21,6 +21,11 @@ const CSS = [
 	'.nc-notes ul { margin: 0 0 6px 1.2em; padding: 0; }',
 	'.nc-notes li { margin: 3px 0; }',
 	'.nc-notes .nc-cur { color: #1d8f3f; font-size: .8em; margin-left: 8px; }',
+	'.nc-menu { position: absolute; z-index: 2000; min-width: 13em; background: #fff; color: #222; border: 1px solid #ccd; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 4px 0; font-size: 13px; }',
+	'.nc-menu .nc-mh { padding: 6px 12px 4px; color: #888; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }',
+	'.nc-menu .nc-mi { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 14px; cursor: pointer; color: inherit; font: inherit; }',
+	'.nc-menu .nc-mi:hover, .nc-menu .nc-mi:focus { background: #eef3ff; outline: none; }',
+	'.nc-menu .nc-sep { height: 1px; background: #e5e7eb; margin: 4px 0; }',
 	'@keyframes nc-pulse {',
 	'  0% { box-shadow: 0 0 0 0 rgba(34,177,76,.65); }',
 	'  70% { box-shadow: 0 0 0 9px rgba(34,177,76,0); }',
@@ -90,6 +95,49 @@ return baseclass.extend({
 				ui.showModal(_('NetCurfew release notes'), [ body, close ]);
 			})
 			.catch(() => ui.showModal(_('NetCurfew release notes'), [ E('p', {}, [ _('Could not load release notes.') ]), close ]));
+	},
+
+	// A small drop-down menu next to `anchor`. items: { title } for a heading,
+	// '-' for a separator, { label, click } for an action.
+	menu(anchor, items) {
+		const prev = document.querySelector('.nc-menu');
+		if (prev) { prev._close(); if (prev._anchor === anchor) return; }
+		const box = E('div', { class: 'nc-menu', role: 'menu' });
+		const close = () => {
+			box.remove();
+			document.removeEventListener('mousedown', outside, true);
+			document.removeEventListener('keydown', esc, true);
+			window.removeEventListener('resize', close);
+		};
+		const outside = ev => { if (!box.contains(ev.target) && ev.target !== anchor && !anchor.contains(ev.target)) close(); };
+		const esc = ev => { if (ev.key == 'Escape') { close(); anchor.focus(); } };
+		items.filter(i => i).forEach(i => {
+			if (i === '-') box.appendChild(E('div', { class: 'nc-sep' }));
+			else if (i.title) box.appendChild(E('div', { class: 'nc-mh' }, [ i.title ]));
+			else box.appendChild(E('button', { class: 'nc-mi', role: 'menuitem', click: ev => { ev.preventDefault(); close(); i.click(); } }, [ i.label ]));
+		});
+		box._close = close;
+		box._anchor = anchor;
+		document.body.appendChild(box);
+		const r = anchor.getBoundingClientRect();
+		const w = box.offsetWidth, h = box.offsetHeight;
+		let left = r.right + window.scrollX - w, top = r.bottom + window.scrollY + 4;
+		if (left < 4) left = Math.max(4, r.left + window.scrollX);
+		if (r.bottom + h + 8 > window.innerHeight && r.top > h + 8) top = r.top + window.scrollY - h - 4;
+		box.style.left = left + 'px';
+		box.style.top = top + 'px';
+		document.addEventListener('mousedown', outside, true);
+		document.addEventListener('keydown', esc, true);
+		window.addEventListener('resize', close);
+		const first = box.querySelector('.nc-mi');
+		if (first) first.focus();
+	},
+
+	// "07:00" when it is within the next 20 hours, otherwise "14.12 07:00".
+	until(ts, now) {
+		if (!ts) return '';
+		now = now || Date.now() / 1000;
+		return ts - now < 20 * 3600 ? this.time(ts) : this.date(ts) + ' ' + this.time(ts);
 	},
 
 	groupName(g) {

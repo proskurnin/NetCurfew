@@ -15,7 +15,7 @@ LUCI_DEPENDS:=+luci-base +rpcd-mod-ucode +ucode +ucode-mod-fs +ucode-mod-uci +uc
   +firewall4 +nftables +kmod-nft-fib
 LUCI_PKGARCH:=all
 
-PKG_VERSION:=1.1.2
+PKG_VERSION:=1.2.0
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 # Translation packages get the same version as the app (luci.mk would use a date).

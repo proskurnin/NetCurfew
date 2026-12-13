@@ -44,6 +44,11 @@ jobs:
       - name: Build with OpenWrt SDK (${{ matrix.openwrt }})
         run: WORKDIR="$RUNNER_TEMP/sdk" tools/build-packages.sh ${{ matrix.openwrt }} "$RUNNER_TEMP/out"
 
+      - name: Install the packages on OpenWrt (${{ matrix.openwrt }})
+        run: |
+          if ls "$RUNNER_TEMP"/out/*.apk >/dev/null 2>&1; then IMG=25.12.5; else IMG=24.10.5; fi
+          docker run --rm -v "$RUNNER_TEMP/out:/pkgs:ro" -v "$PWD/tests:/tests:ro" "openwrt/rootfs:x86-64-$IMG" sh /tests/pkgtest.sh
+
       - uses: actions/upload-artifact@v4
         with:
           name: packages-${{ matrix.openwrt }}

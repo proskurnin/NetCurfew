@@ -2,6 +2,26 @@
 
 Generated from `htdocs/luci-static/resources/netcurfew/releases.json` by `tools/release.py`.
 
+## 1.2.0 — 2026-12-14
+
+- Group cards on the Devices page: each group says in words what is happening now — "No internet until 07:00 (Bedtime)", "Internet given until 21:30", "Internet is on".
+- Quick decisions for a group or a single device: Give internet for 30 min, 1 h, 3 h or until the current schedule window ends; Turn off for 30 min, 1 h, 2 h or until turned back on; ↺ returns to the schedule. They survive a reboot and run out by themselves.
+- The device status shows why and until when: "until 07:00", "given until 21:30", "group turned off".
+- Flow offloading: NetCurfew detects software and hardware offloading, warns about it and can turn it off with one click. While it stays on, the firewall is reloaded when a device loses access, so its open connections are cut too.
+- Command line: netcurfew allow <group|mac> <min|end>, netcurfew block <group|mac> [min], netcurfew clear <group|mac>.
+- Automated tests: unit tests for schedules and decisions, integration tests with real packets in OpenWrt 25.12 and 24.10 containers on every push; release packages are test-installed before publishing.
+
+<details><summary>По-русски</summary>
+
+- Карточки групп на странице «Устройства»: по каждой группе словами видно, что происходит сейчас — «Без интернета до 07:00 (Ночь)», «Интернет выдан до 21:30», «Интернет есть».
+- Быстрые решения для группы и для отдельного устройства: «Дать интернет» на 30 минут, 1 час, 3 часа или до конца текущего ограничения; «Отключить» на 30 минут, 1 час, 2 часа или пока не включите; ↺ возвращает расписание. Переживают перезагрузку и заканчиваются сами.
+- В статусе устройства видно, почему и до какого времени: «до 07:00», «выдан до 21:30», «группа отключена».
+- Ускорение пакетов (flow offloading): NetCurfew распознаёт программное и аппаратное ускорение, предупреждает о нём и выключает его одной кнопкой. Пока ускорение включено, при блокировке устройства межсетевой экран перезагружается, и уже открытые соединения тоже обрываются.
+- Командная строка: netcurfew allow <группа|mac> <мин|end>, netcurfew block <группа|mac> [мин], netcurfew clear <группа|mac>.
+- Автотесты: модульные тесты расписаний и решений и интеграционные тесты с настоящим трафиком в контейнерах OpenWrt 25.12 и 24.10 на каждый push; пакеты релиза перед публикацией пробно устанавливаются.
+
+</details>
+
 ## 1.1.2 — 2026-12-13
 
 - Ready-made packages attached to every GitHub release: .apk for OpenWrt 25.12+, .ipk for 23.05 / 24.10, built with the official OpenWrt SDK (tools/build-packages.sh, GitHub Actions).

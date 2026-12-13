@@ -6,7 +6,7 @@
 			"uci": [ "netcurfew", "netcurfew_devices" ]
 		},
 		"write": {
-			"ubus": { "luci.netcurfew": [ "set_device", "del_device", "pause", "oui_update" ] },
+			"ubus": { "luci.netcurfew": [ "set_device", "del_device", "pause", "override", "offload_disable", "oui_update" ] },
 			"uci": [ "netcurfew" ]
 		}
 	}

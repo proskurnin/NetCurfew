@@ -4,6 +4,36 @@ msgstr ""
 "Language: ru\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
+msgid "Filtering is enabled"
+msgstr "Фильтр включён"
+
+msgid "Filtering is disabled"
+msgstr "Фильтр выключен"
+
+msgid "Release notes"
+msgstr "Что нового"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "NetCurfew release notes"
+msgstr "Что нового в NetCurfew"
+
+msgid "Loading…"
+msgstr "Загрузка…"
+
+msgid "The page is version %s, the service is version %s. Reload the page or reinstall."
+msgstr "Страница версии %s, служба версии %s. Обновите страницу или переустановите."
+
+msgid "installed"
+msgstr "установлена"
+
+msgid "Could not load release notes."
+msgstr "Не удалось загрузить заметки о выпуске."
+
+msgid "Not assigned"
+msgstr "Не разобранные"
+
 msgid "today %s"
 msgstr "сегодня %s"
 
@@ -49,6 +79,18 @@ msgstr "Впервые"
 msgid "Last seen"
 msgstr "Последний раз"
 
+msgid "No internet until %s: turned off by hand"
+msgstr "Без интернета до %s: отключено вручную"
+
+msgid "No internet: turned off manually"
+msgstr "Без интернета: отключено вручную"
+
+msgid "No internet until %s: the whole group is turned off"
+msgstr "Без интернета до %s: отключена вся группа"
+
+msgid "No internet: the whole group is turned off"
+msgstr "Без интернета: отключена вся группа"
+
 msgid "No internet: not assigned to a group"
 msgstr "Без интернета: устройство не в группе"
 
@@ -64,6 +106,30 @@ msgstr "В сети"
 msgid "Offline"
 msgstr "Не в сети"
 
+msgid "Internet given by hand until %s"
+msgstr "Интернет выдан вручную до %s"
+
+msgid "The group has internet until %s"
+msgstr "У группы интернет до %s"
+
+msgid "Schedules are paused until %s"
+msgstr "Расписания на паузе до %s"
+
+msgid "Hardware flow offloading is on."
+msgstr "Включено аппаратное ускорение пакетов (flow offloading)."
+
+msgid "Software flow offloading is on."
+msgstr "Включено программное ускорение пакетов (flow offloading)."
+
+msgid "Accelerated connections bypass the firewall, NetCurfew included. Each time a device loses access NetCurfew reloads the firewall so its open connections are cut too. For exact results turn offloading off; on most home connections the difference in speed is not noticeable."
+msgstr "Ускоренные соединения идут в обход межсетевого экрана, а значит, и NetCurfew. Каждый раз, когда устройство лишается доступа, NetCurfew перезагружает межсетевой экран, чтобы оборвать и уже открытые соединения. Для точной работы ускорение лучше выключить: на большинстве домашних подключений разницы в скорости не заметно."
+
+msgid "Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay."
+msgstr "Выключить ускорение пакетов в настройках межсетевого экрана? Межсетевой экран перезагрузится, открытые соединения сохранятся."
+
+msgid "Turn offloading off"
+msgstr "Выключить ускорение"
+
 msgid "NetCurfew is disabled: internet is not restricted."
 msgstr "NetCurfew выключен: интернет не ограничивается."
 
@@ -76,14 +142,14 @@ msgstr "Открыть настройки"
 msgid "Schedules are paused, internet is open. Time left:"
 msgstr "Расписания на паузе, интернет открыт. Осталось:"
 
-msgid "%s: no internet until %s (%s)"
-msgstr "%s: без интернета до %s (%s)"
-
-msgid "%s: no internet (%s)"
-msgstr "%s: без интернета (%s)"
+msgid "No internet now: %s."
+msgstr "Сейчас без интернета: %s."
 
 msgid "No schedule restricts internet right now."
 msgstr "Сейчас ни одно расписание не ограничивает интернет."
+
+msgid "Turned off manually: %s."
+msgstr "Отключены вручную: %s."
 
 msgid "%d unassigned devices have no internet. Assign them to a group in the table below."
 msgstr "Неразобранных устройств без интернета: %d. Назначьте им группу в таблице ниже."
@@ -112,6 +178,8 @@ msgstr "Применить"
 msgid "Cancel pause"
 msgstr "Отменить паузу"
 
+msgid "Unassigned and manually turned off devices stay without internet."
+msgstr "Неразобранные и отключённые вручную устройства остаются без интернета."
 
 msgid "Packets dropped: %d. Device list updated %s."
 msgstr "Отсечено пакетов: %d. Список устройств обновлён %s."
@@ -119,24 +187,68 @@ msgstr "Отсечено пакетов: %d. Список устройств о�
 msgid "Could not save: %s"
 msgstr "Не удалось сохранить: %s"
 
+msgid "Give internet"
+msgstr "Дать интернет"
+
+msgid "for 30 minutes"
+msgstr "на 30 минут"
+
+msgid "for 1 hour"
+msgstr "на 1 час"
+
+msgid "for 3 hours"
+msgstr "на 3 часа"
+
+msgid "until %s (end of the schedule window)"
+msgstr "до %s (до конца ограничения)"
+
+msgid "Turn off internet"
+msgstr "Отключить интернет"
+
+msgid "for 2 hours"
+msgstr "на 2 часа"
+
+msgid "until turned back on"
+msgstr "пока не включу"
+
+msgid "Back to the schedule"
+msgstr "Вернуть расписание"
+
+msgid "Filtering is off"
+msgstr "Фильтрация выключена"
+
+msgid "No internet until %s, turned off by hand"
+msgstr "Без интернета до %s, отключено вручную"
+
+msgid "No internet until turned back on"
+msgstr "Без интернета, пока не включат"
+
+msgid "Internet given until %s instead of \"%s\""
+msgstr "Интернет выдан до %s вместо «%s»"
+
+msgid "Internet given until %s"
+msgstr "Интернет выдан до %s"
+
+msgid "Pause until %s, then: %s"
+msgstr "Пауза до %s, затем: %s"
+
+msgid "Internet is on"
+msgstr "Интернет есть"
+
+msgid "Turn off"
+msgstr "Отключить"
+
+msgid "Devices"
+msgstr "Устройства"
+
 msgid "— not assigned —"
 msgstr "— не разобрано —"
 
 msgid "label"
 msgstr "подпись"
 
-msgid "Forget this device"
-msgstr "Забыть устройство"
-
-msgid "Forget device %s? If it connects again it will appear as unassigned."
-msgstr "Забыть устройство %s? Если оно подключится снова, появится как неразобранное."
-
-msgid "The device hides its real MAC address (private/random address), so the vendor is unknown."
-msgstr "Устройство скрывает настоящий MAC-адрес (частный/случайный адрес), поэтому производитель неизвестен."
-
-msgid "Private MAC"
-msgstr "Частный MAC"
-
+msgid "Turned off"
+msgstr "Отключено"
 
 msgid "No internet"
 msgstr "Без интернета"
@@ -144,9 +256,38 @@ msgstr "Без интернета"
 msgid "until %s"
 msgstr "до %s"
 
+msgid "given until %s"
+msgstr "выдан до %s"
+
+msgid "no group"
+msgstr "без группы"
+
+msgid "group turned off"
+msgstr "группа отключена"
+
+msgid "Forget this device"
+msgstr "Забыть устройство"
+
+msgid "Forget device %s? If it connects again it will appear as unassigned."
+msgstr "Забыть устройство %s? Если оно подключится снова, появится как неразобранное."
+
+msgid "Private MAC"
+msgstr "Частный MAC"
+
+msgid "The device hides its real MAC address (private/random address), so the vendor is unknown."
+msgstr "Устройство скрывает настоящий MAC-адрес (частный/случайный адрес), поэтому производитель неизвестен."
+
+msgid "unknown vendor"
+msgstr "производитель неизвестен"
+
+msgid "name not reported"
+msgstr "имя не сообщает"
 
 msgid "now"
 msgstr "сейчас"
+
+msgid "first %s"
+msgstr "впервые %s"
 
 msgid "Sort"
 msgstr "Сортировать"
@@ -160,24 +301,23 @@ msgstr "Показано %d из %d"
 msgid "All groups"
 msgstr "Все группы"
 
-msgid "Not assigned"
-msgstr "Не разобранные"
-
 msgid "Search: label, name, MAC, vendor, IP"
 msgstr "Поиск: подпись, имя, MAC, производитель, IP"
 
 msgid "Any status"
 msgstr "Любой статус"
 
+msgid "Turned off manually"
+msgstr "Отключено вручную"
+
 msgid "Add device"
 msgstr "Добавить"
-
 
 msgid "Internet access schedules for devices on the local network. Devices are found automatically; assign each one to a group, groups are restricted by schedules. Changes in the table are saved immediately."
 msgstr "Расписания доступа в интернет для устройств домашней сети. Устройства находятся автоматически: назначьте каждому группу, а группы ограничиваются расписаниями. Изменения в таблице сохраняются сразу."
 
-msgid "Devices"
-msgstr "Устройства"
+msgid "Groups"
+msgstr "Группы"
 
 msgid "How to find a device: on iPhone open Settings → Wi-Fi → (i) next to the network → \"Wi-Fi Address\"; on Android Settings → Wi-Fi → network → \"MAC address\". Or turn Wi-Fi off and on and watch which row changes. \"Private MAC\" means the device hides its vendor."
 msgstr "Как найти устройство: на iPhone — Настройки → Wi-Fi → (i) у сети → «Адрес Wi-Fi»; на Android — Настройки → Wi-Fi → сеть → «MAC-адрес». Или выключите и включите Wi-Fi на устройстве и посмотрите, какая строка изменится. «Частный MAC» значит, что устройство скрывает производителя."
@@ -215,7 +355,6 @@ msgstr "Формат ЧЧ:ММ, например 21:30"
 msgid "Use YYYY-MM-DD, e.g. 2027-06-01"
 msgstr "Формат ГГГГ-ММ-ДД, например 2027-06-01"
 
-
 msgid "A schedule restricts the selected groups. \"No internet during this time\" blocks inside the time window, \"Internet only during this time\" blocks outside it. Several schedules may apply to one group; the group has no internet if any of them restricts it. Optional conditions: date range and presence of a device (e.g. restrict kids only while parents are away)."
 msgstr "Расписание ограничивает выбранные группы. «Без интернета в это время» отключает интернет внутри интервала, «Интернет только в это время» — вне его. На одну группу может действовать несколько расписаний: интернета нет, если ограничивает хотя бы одно. Дополнительные условия: период дат и присутствие устройства (например, ограничивать детей, только когда родителей нет дома)."
 
@@ -248,9 +387,6 @@ msgstr "ограничивает"
 
 msgid "waiting"
 msgstr "ждёт"
-
-msgid "Groups"
-msgstr "Группы"
 
 msgid "Rule"
 msgstr "Правило"
@@ -321,12 +457,23 @@ msgstr "Группы устройствам назначаются на стра
 msgid "Add group"
 msgstr "Добавить группу"
 
+msgid "Icon"
+msgstr "Иконка"
+
+msgid "An emoji shown next to the group name. Pick one or type your own."
+msgstr "Эмодзи рядом с названием группы. Выберите из списка или введите свой."
+
+msgid "— none —"
+msgstr "— нет —"
+
+msgid "Too long"
+msgstr "Слишком длинно"
+
 msgid "ID"
 msgstr "ID"
 
 msgid "Latin letters, digits and _; used in schedules."
 msgstr "Латинские буквы, цифры и _; используется в расписаниях."
-
 
 msgid "Enable"
 msgstr "Включить"
@@ -370,79 +517,23 @@ msgstr "Не установлена. Около 450 КБ во флеш-памя�
 msgid "Download started. Vendors appear within a minute."
 msgstr "Загрузка началась. Производители появятся в течение минуты."
 
+msgid "Flow offloading"
+msgstr "Ускорение пакетов"
+
+msgid "Accelerated connections bypass the firewall, NetCurfew included. NetCurfew reloads the firewall each time a device loses access, so its open connections are cut too."
+msgstr "Ускоренные соединения идут в обход межсетевого экрана, а значит, и NetCurfew. Каждый раз, когда устройство лишается доступа, NetCurfew перезагружает межсетевой экран, чтобы оборвать и уже открытые соединения."
+
+msgid "Last reload: %s."
+msgstr "Последняя перезагрузка: %s."
+
+msgid "Off: NetCurfew sees every connection."
+msgstr "Выключено: NetCurfew видит все соединения."
+
+msgid "NetCurfew"
+msgstr "NetCurfew"
+
 msgid "Settings"
 msgstr "Настройки"
 
 msgid "Grant access to NetCurfew"
 msgstr "Доступ к NetCurfew"
-
-msgid "An emoji shown next to the group name. Pick one or type your own."
-msgstr "Эмодзи рядом с названием группы. Выберите из списка или введите свой."
-
-msgid "Filtering is disabled"
-msgstr "Фильтр выключен"
-
-msgid "Filtering is enabled"
-msgstr "Фильтр включён"
-
-msgid "Icon"
-msgstr "Иконка"
-
-msgid "Too long"
-msgstr "Слишком длинно"
-
-msgid "first %s"
-msgstr "впервые %s"
-
-msgid "name not reported"
-msgstr "имя не сообщает"
-
-msgid "unknown vendor"
-msgstr "производитель неизвестен"
-
-msgid "— none —"
-msgstr "— нет —"
-
-msgid "Close"
-msgstr "Закрыть"
-
-msgid "Could not load release notes."
-msgstr "Не удалось загрузить заметки о выпуске."
-
-
-
-msgid "Loading…"
-msgstr "Загрузка…"
-
-msgid "NetCurfew release notes"
-msgstr "Что нового в NetCurfew"
-
-msgid "No internet: turned off manually"
-msgstr "Без интернета: отключено вручную"
-
-msgid "Release notes"
-msgstr "Что нового"
-
-msgid "The page is version %s, the service is version %s. Reload the page or reinstall."
-msgstr "Страница версии %s, служба версии %s. Обновите страницу или переустановите."
-
-msgid "Turn off"
-msgstr "Отключить"
-
-msgid "Turn on"
-msgstr "Включить"
-
-msgid "Turned off"
-msgstr "Отключено"
-
-msgid "Turned off manually"
-msgstr "Отключено вручную"
-
-msgid "Turned off manually: %s."
-msgstr "Отключены вручную: %s."
-
-msgid "Unassigned and manually turned off devices stay without internet."
-msgstr "Неразобранные и отключённые вручную устройства остаются без интернета."
-
-msgid "installed"
-msgstr "установлена"

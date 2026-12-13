@@ -9,6 +9,7 @@
 
 const callStatus = rpc.declare({ object: 'luci.netcurfew', method: 'status', expect: { '': {} } });
 const callOuiUpdate = rpc.declare({ object: 'luci.netcurfew', method: 'oui_update', expect: { '': {} } });
+const callOffloadDisable = rpc.declare({ object: 'luci.netcurfew', method: 'offload_disable', expect: { '': {} } });
 
 return view.extend({
 	load() { return callStatus(); },
@@ -49,6 +50,24 @@ return view.extend({
 			: _('Not installed. About 450 KB of flash, downloaded from wireshark.org.');
 		o.onclick = () => callOuiUpdate().then(() =>
 			ui.addNotification(null, E('p', {}, [ _('Download started. Vendors appear within a minute.') ]), 'info'));
+
+		const off = st.offload || {};
+		if (off.sw) {
+			o = s.option(form.Button, '_offload', _('Flow offloading'));
+			o.inputtitle = _('Turn offloading off');
+			o.inputstyle = 'negative';
+			o.description = (off.hw ? _('Hardware flow offloading is on.') : _('Software flow offloading is on.')) + ' ' +
+				_('Accelerated connections bypass the firewall, NetCurfew included. NetCurfew reloads the firewall each time a device loses access, so its open connections are cut too.') +
+				(off.flushed ? ' ' + _('Last reload: %s.').format(nc.stamp(off.flushed)) : '');
+			o.onclick = () => {
+				if (!confirm(_('Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay.')))
+					return;
+				return callOffloadDisable().then(() => window.location.reload());
+			};
+		} else {
+			o = s.option(form.DummyValue, '_offload', _('Flow offloading'));
+			o.cfgvalue = () => _('Off: NetCurfew sees every connection.');
+		}
 
 		return m.render();
 	}

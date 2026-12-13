@@ -62,6 +62,16 @@ return {
 			}
 		},
 
+		override: {
+			args: { target: '', id: '', action: '', minutes: 0 },
+			call: (req) => after_change(with_lock(() => core.set_override(
+				'' + (req.args.target ?? ''), '' + (req.args.id ?? ''), '' + (req.args.action ?? ''), req.args.minutes ?? 0)))
+		},
+
+		offload_disable: {
+			call: () => after_change(with_lock(() => core.offload_disable()))
+		},
+
 		oui_update: {
 			call: () => {
 				system('/usr/sbin/netcurfew oui-update >/tmp/netcurfew/oui-update.log 2>&1 &');

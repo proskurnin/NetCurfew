@@ -76,7 +76,16 @@ msgstr ""
 msgid "Last seen"
 msgstr ""
 
+msgid "No internet until %s: turned off by hand"
+msgstr ""
+
 msgid "No internet: turned off manually"
+msgstr ""
+
+msgid "No internet until %s: the whole group is turned off"
+msgstr ""
+
+msgid "No internet: the whole group is turned off"
 msgstr ""
 
 msgid "No internet: not assigned to a group"
@@ -94,6 +103,30 @@ msgstr ""
 msgid "Offline"
 msgstr ""
 
+msgid "Internet given by hand until %s"
+msgstr ""
+
+msgid "The group has internet until %s"
+msgstr ""
+
+msgid "Schedules are paused until %s"
+msgstr ""
+
+msgid "Hardware flow offloading is on."
+msgstr ""
+
+msgid "Software flow offloading is on."
+msgstr ""
+
+msgid "Accelerated connections bypass the firewall, NetCurfew included. Each time a device loses access NetCurfew reloads the firewall so its open connections are cut too. For exact results turn offloading off; on most home connections the difference in speed is not noticeable."
+msgstr ""
+
+msgid "Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay."
+msgstr ""
+
+msgid "Turn offloading off"
+msgstr ""
+
 msgid "NetCurfew is disabled: internet is not restricted."
 msgstr ""
 
@@ -106,10 +139,7 @@ msgstr ""
 msgid "Schedules are paused, internet is open. Time left:"
 msgstr ""
 
-msgid "%s: no internet until %s (%s)"
-msgstr ""
-
-msgid "%s: no internet (%s)"
+msgid "No internet now: %s."
 msgstr ""
 
 msgid "No schedule restricts internet right now."
@@ -154,16 +184,82 @@ msgstr ""
 msgid "Could not save: %s"
 msgstr ""
 
+msgid "Give internet"
+msgstr ""
+
+msgid "for 30 minutes"
+msgstr ""
+
+msgid "for 1 hour"
+msgstr ""
+
+msgid "for 3 hours"
+msgstr ""
+
+msgid "until %s (end of the schedule window)"
+msgstr ""
+
+msgid "Turn off internet"
+msgstr ""
+
+msgid "for 2 hours"
+msgstr ""
+
+msgid "until turned back on"
+msgstr ""
+
+msgid "Back to the schedule"
+msgstr ""
+
+msgid "Filtering is off"
+msgstr ""
+
+msgid "No internet until %s, turned off by hand"
+msgstr ""
+
+msgid "No internet until turned back on"
+msgstr ""
+
+msgid "Internet given until %s instead of \"%s\""
+msgstr ""
+
+msgid "Internet given until %s"
+msgstr ""
+
+msgid "Pause until %s, then: %s"
+msgstr ""
+
+msgid "Internet is on"
+msgstr ""
+
+msgid "Turn off"
+msgstr ""
+
+msgid "Devices"
+msgstr ""
+
 msgid "— not assigned —"
 msgstr ""
 
 msgid "label"
 msgstr ""
 
-msgid "Turn on"
+msgid "Turned off"
 msgstr ""
 
-msgid "Turn off"
+msgid "No internet"
+msgstr ""
+
+msgid "until %s"
+msgstr ""
+
+msgid "given until %s"
+msgstr ""
+
+msgid "no group"
+msgstr ""
+
+msgid "group turned off"
 msgstr ""
 
 msgid "Forget this device"
@@ -179,15 +275,6 @@ msgid "The device hides its real MAC address (private/random address), so the ve
 msgstr ""
 
 msgid "unknown vendor"
-msgstr ""
-
-msgid "Turned off"
-msgstr ""
-
-msgid "No internet"
-msgstr ""
-
-msgid "until %s"
 msgstr ""
 
 msgid "name not reported"
@@ -226,7 +313,7 @@ msgstr ""
 msgid "Internet access schedules for devices on the local network. Devices are found automatically; assign each one to a group, groups are restricted by schedules. Changes in the table are saved immediately."
 msgstr ""
 
-msgid "Devices"
+msgid "Groups"
 msgstr ""
 
 msgid "How to find a device: on iPhone open Settings → Wi-Fi → (i) next to the network → \"Wi-Fi Address\"; on Android Settings → Wi-Fi → network → \"MAC address\". Or turn Wi-Fi off and on and watch which row changes. \"Private MAC\" means the device hides its vendor."
@@ -296,9 +383,6 @@ msgid "restricting"
 msgstr ""
 
 msgid "waiting"
-msgstr ""
-
-msgid "Groups"
 msgstr ""
 
 msgid "Rule"
@@ -428,6 +512,18 @@ msgid "Not installed. About 450 KB of flash, downloaded from wireshark.org."
 msgstr ""
 
 msgid "Download started. Vendors appear within a minute."
+msgstr ""
+
+msgid "Flow offloading"
+msgstr ""
+
+msgid "Accelerated connections bypass the firewall, NetCurfew included. NetCurfew reloads the firewall each time a device loses access, so its open connections are cut too."
+msgstr ""
+
+msgid "Last reload: %s."
+msgstr ""
+
+msgid "Off: NetCurfew sees every connection."
 msgstr ""
 
 msgid "NetCurfew"

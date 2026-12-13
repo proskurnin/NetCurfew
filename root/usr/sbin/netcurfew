@@ -1,25 +1,29 @@
 #!/usr/bin/ucode
 // SPDX-License-Identifier: Apache-2.0
 // netcurfew — per-device internet schedules for OpenWrt.
-//   netcurfew daemon          scan + apply every minute (run by procd)
-//   netcurfew tick            one scan + apply
-//   netcurfew sync            apply rules from current config
-//   netcurfew status          JSON status
-//   netcurfew pause <min>     lift schedules for N minutes (0 = cancel)
-//   netcurfew block <mac>     cut a device off until unblocked (pause does not lift it)
-//   netcurfew unblock <mac>   undo a manual block
-//   netcurfew version         print the version
-//   netcurfew oui-update      download the MAC vendor database
-//   netcurfew stop            remove the nftables table
+//   netcurfew daemon                     scan + apply every minute (run by procd)
+//   netcurfew tick                       one scan + apply
+//   netcurfew sync                       apply rules from current config
+//   netcurfew status                     JSON status
+//   netcurfew pause <min>                lift schedules for everyone for N minutes (0 = cancel)
+//   netcurfew allow <group|mac> <min|end>
+//                                        internet for N minutes, or until the current
+//                                        schedule window ends
+//   netcurfew block <group|mac> [min]    no internet for N minutes, or until "clear"
+//   netcurfew clear <group|mac>          back to the schedule
+//   netcurfew unblock <mac>              same as clear for a device
+//   netcurfew version                    print the version
+//   netcurfew oui-update                 download the MAC vendor database
+//   netcurfew stop                       remove the nftables table
 'use strict';
 
 import * as core from 'netcurfew.core';
-import * as uloop from 'uloop';
 
 function tick() {
 	if (!core.lock()) return;
 	try {
 		let cfg = core.load_config();
+		core.expire_overrides(cfg, time());
 		core.scan(cfg);
 		core.sync(core.load_config());
 	} catch (e) {
@@ -36,9 +40,25 @@ function locked(fn) {
 	return r;
 }
 
+function usage() {
+	warn('usage: netcurfew daemon|tick|sync|status|version|oui-update|stop\n' +
+		'       netcurfew pause <min>\n' +
+		'       netcurfew allow <group|mac> <min|end>\n' +
+		'       netcurfew block <group|mac> [min]\n' +
+		'       netcurfew clear <group|mac>\n');
+	exit(1);
+}
+
+function done(r) {
+	if (r?.error) { warn(`netcurfew: ${r.error}\n`); exit(1); }
+	locked(() => core.sync(core.load_config()));
+}
+
 let cmd = ARGV[0] ?? 'status';
+let arg = ARGV[1], target = core.normmac(arg) ? 'device' : 'group';
 
 if (cmd == 'daemon') {
+	let uloop = require('uloop');  // only the daemon needs it
 	uloop.init();
 	let timer;
 	let next = () => {
@@ -58,10 +78,15 @@ if (cmd == 'daemon') {
 	core.set_pause(+(ARGV[1] ?? 0));
 	locked(() => core.sync(core.load_config()));
 	system(`logger -t netcurfew "pause ${+(ARGV[1] ?? 0)} min"`);
-} else if (cmd == 'block' || cmd == 'unblock') {
-	let r = locked(() => core.set_device(ARGV[1], { blocked: cmd == 'block' }));
-	if (r?.error) { warn(`netcurfew: ${r.error}\n`); exit(1); }
-	locked(() => core.sync(core.load_config()));
+} else if (cmd == 'allow') {
+	if (!arg || ARGV[2] == null) usage();
+	done(locked(() => core.set_override(target, arg, 'allow', ARGV[2] == 'end' ? -1 : +ARGV[2])));
+} else if (cmd == 'block') {
+	if (!arg) usage();
+	done(locked(() => core.set_override(target, arg, 'block', +(ARGV[2] ?? 0))));
+} else if (cmd == 'clear' || cmd == 'unblock') {
+	if (!arg) usage();
+	done(locked(() => core.set_override(target, arg, 'clear', 0)));
 } else if (cmd == 'version') {
 	print(core.VERSION, '\n');
 } else if (cmd == 'oui-update') {
@@ -69,6 +94,5 @@ if (cmd == 'daemon') {
 } else if (cmd == 'stop') {
 	core.remove_rules();
 } else {
-	warn('usage: netcurfew daemon|tick|sync|status|pause <min>|block <mac>|unblock <mac>|version|oui-update|stop\n');
-	exit(1);
+	usage();
 }

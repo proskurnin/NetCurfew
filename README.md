@@ -21,8 +21,13 @@ randomized Wi-Fi address cannot skip the rules.
   (from the Wireshark OUI database), Wi-Fi/wired, first and last seen. You can sort
   by any column, filter by text, group or status, and edit the label and group inline.
   Changes are saved as soon as you make them.
-- **Manual off switch.** A *Turn off* button on every device cuts it off until
-  you turn it back on. A pause does not lift it.
+- **Group cards.** Every group shows its state in words: *No internet until 07:00
+  (Bedtime)*, *Internet given until 21:30*, *Internet is on*.
+- **Quick decisions for a group or a device.** *Give internet* for 30 min, 1 h,
+  3 h or until the current schedule window ends ("let them finish the film");
+  *Turn off* for 30 min, 1 h, 2 h or until you turn it back on. One click on ↺
+  returns to the schedule. Temporary decisions survive a reboot and run out by
+  themselves.
 - **Unassigned devices have no internet.** Whitelist mode is the default. You can
   switch to blacklist mode, where only scheduled groups are restricted.
 - **Groups with icons** (🧒 Kids, 🧑 Adults, 🏠 Smart home, 📡 Network…), any
@@ -37,6 +42,10 @@ randomized Wi-Fi address cannot skip the rules.
 - **Pause.** One click lets everyone online for 30 min, 1 h, 2 h or a custom number
   of minutes, with a live countdown. The pause lifts schedules only: unassigned
   devices stay offline.
+- **Flow offloading aware.** Offloaded connections skip the firewall. NetCurfew
+  detects software and hardware offloading, warns about it with a one-click
+  *Turn offloading off*, and while it stays on reloads the firewall whenever a
+  device loses access, so already open connections are cut too.
 - **Works with transparent proxies.** The rules sit in their own nftables table at
   prerouting `raw - 10`, before tproxy or redirect rules. A plain fw4 forward rule
   misses traffic that a local proxy (sing-box, xray, v2ray, clash…) picks up first.
@@ -44,8 +53,11 @@ randomized Wi-Fi address cannot skip the rules.
   Cudy/TP-Link/Xiaomi extenders in repeater mode, are detected. Clients behind them
   are matched by IP plus the repeater's MAC, so blocking one of them does not cut
   off the whole repeater.
-- **Versioned.** The header shows *NetCurfew ● On v1.1.2*; click the version to
+- **Versioned.** The header shows *NetCurfew ● On v1.2.0*; click the version to
   read the release notes ([CHANGELOG.md](CHANGELOG.md)).
+- **Tested.** Unit tests for schedules and decisions plus integration tests that
+  send real packets through OpenWrt 25.12 and 24.10 containers run on every push
+  ([tests/](tests/)).
 - **English and Russian UI.**
 
 ## Requirements
@@ -116,6 +128,11 @@ LuCI feeds and runs `make package/luci-app-netcurfew/compile`. Results go to
   device is filtered as well. Behind a MAC-translating repeater only IPv4 can be
   told apart per device. When a device behind a repeater is blocked, IPv6 from
   that repeater is blocked as a whole.
+- **Flow offloading.** With software or hardware offloading on, established
+  connections bypass every firewall hook. NetCurfew reloads fw4 when a device
+  loses access (fw4 re-creates its flowtable, open connections fall back to the
+  normal path and meet the rules). For exact results turn offloading off:
+  *Network → Firewall → Routing/NAT Offloading*, or the button in NetCurfew.
 - **Russian UI.** LuCI picks the language from the browser. If you want LuCI's own
   buttons ("Save & Apply" and so on) in Russian too, install `luci-i18n-base-ru`.
 
@@ -148,12 +165,26 @@ Files:
 |---|---|
 | `/etc/config/netcurfew` | settings, groups, schedules |
 | `/etc/config/netcurfew_devices` | device labels and groups |
-| `/etc/netcurfew/` | first-seen history, vendor database |
+| `/etc/netcurfew/` | first-seen history, temporary decisions (`overrides.json`), vendor database |
 | `/tmp/netcurfew/` | runtime state (`live.json`) |
 
-Command line: `netcurfew status`, `netcurfew pause 60`, `netcurfew pause 0`,
-`netcurfew block <mac>`, `netcurfew unblock <mac>`, `netcurfew tick`,
-`netcurfew oui-update`, `netcurfew version`.
+Command line:
+
+```sh
+netcurfew status                 # JSON: groups, devices, reasons, "until" times
+netcurfew pause 60               # everyone online for an hour (0 cancels)
+netcurfew allow kids 30          # group "kids" online for 30 minutes
+netcurfew allow kids end         # ... until the current schedule window ends
+netcurfew block kids 60          # group offline for an hour (no minutes: until cleared)
+netcurfew block aa:bb:cc:dd:ee:ff     # device offline until "clear" / "unblock"
+netcurfew allow aa:bb:cc:dd:ee:ff 60  # device online for an hour, whatever else says
+netcurfew clear kids             # back to the schedule
+netcurfew tick | sync | oui-update | version
+```
+
+Who wins, from strongest: the device's own decision (give / turn off), the
+device's manual off switch, *not assigned to a group*, the group's decision,
+the pause, the schedules.
 
 ## Releases
 
@@ -193,7 +224,15 @@ Apache-2.0
   MAC-адрес не обойдут правила.
 - Кнопки «Дать интернет всем на 30 мин / 1 ч / 2 ч» и поле для своего значения,
   с обратным отсчётом. Неразобранные устройства пауза не включает.
-- Кнопка «Отключить» у каждого устройства: без интернета, пока не включите обратно.
+- Карточка каждой группы: «Без интернета до 07:00 (Ночь)», «Интернет выдан до 21:30»,
+  «Интернет есть».
+- Быстрые решения для группы и для устройства: «Дать интернет» на 30 минут, 1 час,
+  3 часа или до конца текущего ограничения («пусть досмотрит фильм»); «Отключить»
+  на 30 минут, 1 час, 2 часа или пока не включите. Кнопка ↺ возвращает расписание.
+  Временные решения переживают перезагрузку и заканчиваются сами.
+- Если в межсетевом экране включено ускорение пакетов (flow offloading), NetCurfew
+  предупредит и предложит выключить его одной кнопкой. Пока ускорение включено,
+  NetCurfew обрывает уже открытые соединения устройства в момент блокировки.
 - Таблицу устройств можно сортировать и фильтровать. Подпись и группа
   сохраняются сразу после изменения.
 - Работает при включённом прозрачном прокси (sing-box, xray и т. п.) и с
