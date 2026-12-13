@@ -3,6 +3,8 @@
 Per-device internet schedules for OpenWrt, with a LuCI interface
 (package `luci-app-netcurfew`).
 
+**Website:** https://netcurfew.proskurnin.com
+
 You sort the devices on your LAN into groups (Kids, Adults, Smart home…) and attach
 schedules to the groups: "no internet for Kids from 22:00 to 07:00", "Kids only
 online 16:00–18:00 on weekdays", "block the console while a parent's phone is

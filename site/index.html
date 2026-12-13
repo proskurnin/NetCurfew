@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ru" data-lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetCurfew — расписание интернета для каждого устройства на роутере OpenWrt</title>
+<meta name="description" content="NetCurfew — бесплатное приложение для OpenWrt: группы устройств, расписания доступа в интернет, неразобранные устройства без сети, пауза с обратным отсчётом. Работает с прозрачным прокси и Wi-Fi-репитерами.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NetCurfew — internet schedules for every device, right on your OpenWrt router">
+<meta property="og:description" content="Device groups, bedtime and homework schedules, unknown devices kept offline, one-click pause. Open source LuCI app.">
+<meta property="og:image" content="https://netcurfew.proskurnin.com/img/og.png">
+<meta property="og:url" content="https://netcurfew.proskurnin.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0e22">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230a0e22'/%3E%3Cpath d='M20 6a10 10 0 1 0 6 16A8 8 0 0 1 20 6z' fill='%23ffb547'/%3E%3Ccircle cx='24' cy='9' r='3' fill='%232fd27a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+	--night: #0a0e22; --night2: #11173a; --panel: #161d45; --line: #283170;
+	--ink: #eef0ff; --muted: #949cd0; --amber: #ffb547; --amber2: #ff8a3d;
+	--green: #2fd27a; --red: #ff5a5f; --indigo: #7483ff;
+	--day: #fff7ec; --dayink: #1d1a2b; --daymuted: #6b6478;
+	--r: 18px;
+	--display: 'Unbounded', system-ui, sans-serif;
+	--body: 'Golos Text', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: var(--body); font-size: 17px; line-height: 1.55; color: var(--ink); background: var(--night); -webkit-font-smoothing: antialiased; }
+html[data-lang="ru"] [lang="en"], html[data-lang="en"] [lang="ru"] { display: none !important; }
+a { color: inherit; }
+.wrap { width: min(1160px, 100% - 40px); margin: 0 auto; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.12; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: clamp(28px, 4vw, 46px); font-weight: 700; }
+.kicker { font-family: var(--mono); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); margin-bottom: 14px; }
+.lead { color: var(--muted); font-size: 19px; max-width: 46em; margin: 18px 0 0; }
+code, .mono { font-family: var(--mono); }
+
+/* ---------- top bar */
+.top { position: absolute; inset: 0 0 auto 0; z-index: 5; }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 18px; text-decoration: none; }
+.logo svg { width: 28px; height: 28px; }
+.top nav { display: flex; align-items: center; gap: 22px; font-size: 15px; }
+.top nav a { text-decoration: none; color: var(--muted); }
+.top nav a:hover { color: var(--ink); }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+.lang button { background: none; border: 0; color: var(--muted); font: 600 13px var(--mono); padding: 6px 11px; cursor: pointer; }
+.lang button.on { background: var(--ink); color: var(--night); }
+
+/* ---------- hero */
+.hero { position: relative; min-height: 100vh; display: flex; align-items: center; overflow: hidden;
+	background: radial-gradient(1200px 700px at 78% 40%, #1d2766 0%, transparent 60%), radial-gradient(900px 600px at 10% 110%, #2a1c52 0%, transparent 60%), var(--night); }
+.stars { position: absolute; inset: 0; pointer-events: none; }
+.stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .5; animation: tw 4s ease-in-out infinite; }
+@keyframes tw { 50% { opacity: .1; } }
+.hero .wrap { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; padding: 110px 0 70px; }
+.hero h1 { font-size: clamp(48px, 7.4vw, 96px); font-weight: 800; }
+.state { display: inline-flex; align-items: center; gap: 10px; margin: 20px 0 0; padding: 8px 16px 8px 12px; border-radius: 99px; background: rgba(47,210,122,.1); border: 1px solid rgba(47,210,122,.35); color: var(--green); font: 700 16px var(--display); }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); animation: pulse 1.6s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(47,210,122,.7); } 70% { box-shadow: 0 0 0 11px rgba(47,210,122,0); } 100% { box-shadow: 0 0 0 0 rgba(47,210,122,0); } }
+.hero p.tag { font-size: clamp(19px, 2vw, 23px); color: #c9cdf3; max-width: 28em; margin: 22px 0 0; }
+.cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 34px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 15px 24px; border-radius: 14px; font: 600 16px var(--body); text-decoration: none; cursor: pointer; border: 0; transition: transform .15s; }
+.btn:hover { transform: translateY(-2px); }
+.btn.primary { background: linear-gradient(135deg, var(--amber), var(--amber2)); color: #2a1600; box-shadow: 0 10px 30px -8px rgba(255,150,60,.6); }
+.btn.ghost { background: rgba(255,255,255,.06); color: var(--ink); border: 1px solid var(--line); }
+.btn svg { width: 20px; height: 20px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 30px; color: var(--muted); font-size: 14px; font-family: var(--mono); }
+.facts span::before { content: '— '; color: var(--amber); }
+.clock { width: 100%; max-width: 520px; justify-self: center; filter: drop-shadow(0 30px 60px rgba(0,0,0,.45)); }
+.clock text { font-family: var(--mono); }
+.scroll-hint { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 13px; font-family: var(--mono); }
+
+/* ---------- simulator */
+.sim { padding: 110px 0 120px; background: linear-gradient(var(--night), var(--night2)); }
+.simbox { margin-top: 46px; background: var(--panel); border: 1px solid var(--line); border-radius: 26px; padding: 30px; }
+.timeline-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.nowtime { font: 800 54px var(--display); letter-spacing: -0.02em; }
+.nowtime small { display: block; font: 500 14px var(--mono); color: var(--muted); letter-spacing: .05em; }
+.days { display: flex; gap: 6px; }
+.days button { width: 44px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--muted); font: 600 14px var(--body); cursor: pointer; }
+.days button.on { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.track { position: relative; height: 74px; margin: 24px 0 8px; touch-action: none; cursor: pointer; user-select: none; }
+.track .bg { position: absolute; left: 0; right: 0; top: 18px; height: 38px; border-radius: 12px; background: linear-gradient(90deg, #1a2150 0%, #1a2150 22%, #3b3a6e 30%, #5d5590 50%, #3b3a6e 72%, #1a2150 85%); overflow: hidden; }
+.band { position: absolute; top: 0; height: 100%; display: flex; align-items: center; padding: 0 10px; font: 600 12px var(--body); color: #fff; white-space: nowrap; overflow: hidden; }
+.band.night { background: repeating-linear-gradient(135deg, rgba(116,131,255,.9) 0 10px, rgba(116,131,255,.75) 10px 20px); }
+.band.lessons { background: repeating-linear-gradient(135deg, rgba(255,181,71,.92) 0 10px, rgba(255,181,71,.78) 10px 20px); color: #2a1600; }
+.band.off { opacity: .18; }
+.thumb { position: absolute; top: 4px; width: 4px; height: 66px; margin-left: -2px; background: #fff; border-radius: 4px; box-shadow: 0 0 0 4px rgba(255,255,255,.15); }
+.thumb::after { content: ''; position: absolute; top: -6px; left: -7px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+.ticks { display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--muted); }
+.toggles { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 6px; }
+.tg { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); cursor: pointer; font-size: 15px; user-select: none; }
+.tg input { display: none; }
+.tg .sw { width: 36px; height: 20px; border-radius: 99px; background: #39407a; position: relative; transition: background .2s; flex: none; }
+.tg .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .2s; }
+.tg input:checked + .sw { background: var(--green); }
+.tg input:checked + .sw::after { left: 18px; }
+.tg.pause input:checked + .sw { background: var(--amber); }
+.pausebar { font: 600 14px var(--mono); color: var(--amber); min-height: 22px; margin-top: 4px; }
+.house { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-top: 22px; }
+.dev { position: relative; padding: 16px 16px 14px; border-radius: 16px; background: #1c2457; border: 1px solid #2d377c; transition: background .25s, border-color .25s, opacity .25s; }
+.dev .ic { font-size: 30px; line-height: 1; }
+.dev .nm { font-weight: 600; margin-top: 10px; }
+.dev .gr { font-size: 13px; color: var(--muted); }
+.dev .vd { margin-top: 10px; font: 600 13px var(--mono); display: flex; align-items: center; gap: 7px; }
+.dev .vd::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.dev.ok .vd { color: var(--green); }
+.dev.no { background: #2a1838; border-color: #5c2a4c; }
+.dev.no .vd { color: var(--red); }
+.dev.no .ic { filter: grayscale(1) opacity(.55); }
+.dev.away { opacity: .45; border-style: dashed; }
+.dev.away .vd { color: var(--muted); }
+.log { margin-top: 22px; background: #080b1c; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; font: 13px/1.75 var(--mono); color: #aeb5e6; overflow-x: auto; white-space: pre; }
+.log .c { color: #5c6499; }
+.log .d { color: var(--red); }
+.log .a { color: var(--green); }
+.sched-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 18px; }
+.sched-legend div { font-size: 14px; color: var(--muted); padding-left: 16px; position: relative; }
+.sched-legend div::before { content: ''; position: absolute; left: 0; top: 6px; width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
+.sched-legend b { color: var(--ink); font-weight: 600; }
+
+/* ---------- packet path */
+.path { padding: 110px 0; background: linear-gradient(var(--night2), #1b1640); }
+.lanes { margin-top: 44px; display: grid; gap: 22px; }
+.lane { min-width: 0; background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 22px; padding: 22px 22px 16px; }
+.lane h3 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.lane h3 .pill { font: 600 12px var(--mono); padding: 4px 10px; border-radius: 99px; }
+.lane.bad .pill { background: rgba(255,90,95,.15); color: var(--red); }
+.lane.good .pill { background: rgba(47,210,122,.15); color: var(--green); }
+.lane .sv { overflow-x: auto; margin: 10px -6px 0; padding: 0 6px; }
+.lane svg { width: 100%; min-width: 720px; height: auto; overflow: visible; }
+.lane svg text { font-family: var(--body); }
+.lane p { color: var(--muted); font-size: 15px; margin: 8px 0 0; }
+
+/* ---------- screens (dawn) */
+.screens { padding: 120px 0 110px; background: linear-gradient(#1b1640 0%, #5b3d6e 28%, #d98a6f 62%, #ffd9b0 88%, var(--day) 100%); }
+.tabs { display: inline-flex; gap: 6px; margin-top: 36px; background: rgba(10,14,34,.35); padding: 6px; border-radius: 14px; backdrop-filter: blur(6px); }
+.tabs button { border: 0; background: none; color: #f2ddd8; font: 600 15px var(--body); padding: 10px 18px; border-radius: 10px; cursor: pointer; }
+.tabs button.on { background: #fff; color: var(--dayink); }
+.frame { margin-top: 18px; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 40px 90px -30px rgba(40,10,40,.65); }
+.frame .bar { height: 38px; background: #ecebf1; display: flex; align-items: center; gap: 7px; padding: 0 14px; }
+.frame .bar i { width: 12px; height: 12px; border-radius: 50%; background: #d4d2dc; }
+.frame .bar span { margin-left: 14px; font: 12px var(--mono); color: #7b778a; background: #fff; padding: 3px 14px; border-radius: 6px; }
+.frame .viewport { max-height: 720px; overflow: auto; }
+.frame img { display: block; width: 100%; height: auto; }
+.screens .lead { color: #f6e3ea; }
+.screens h2, .screens .kicker { color: #fff; }
+.screens .kicker { color: #ffe1b8; }
+.callouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 28px; }
+.callouts div { background: rgba(255,255,255,.55); border-radius: 14px; padding: 14px 16px; color: var(--dayink); font-size: 15px; }
+.callouts b { display: block; font-family: var(--display); font-size: 15px; margin-bottom: 4px; }
+
+/* ---------- day sections */
+.day { background: var(--day); color: var(--dayink); }
+.day .lead { color: var(--daymuted); }
+.day .kicker { color: #d4661e; }
+.spec { padding: 40px 0 100px; }
+.spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0; margin-top: 40px; border-top: 2px solid var(--dayink); }
+.spec-grid div { padding: 22px 22px 22px 0; border-bottom: 1px solid #e6dccd; }
+.spec-grid b { display: block; font-family: var(--display); font-size: 17px; margin-bottom: 6px; }
+.spec-grid span { color: var(--daymuted); font-size: 15.5px; }
+.install { padding: 100px 0; background: #fff1de; }
+.term { margin-top: 36px; background: #15122a; color: #e8e6ff; border-radius: 18px; padding: 58px 24px 22px; white-space: pre; font: 15px/1.7 var(--mono); position: relative; overflow-x: auto; box-shadow: 0 30px 60px -30px rgba(40,20,60,.5); }
+.term .p { color: var(--amber); user-select: none; }
+.term .cm { color: #7c76a8; }
+.copy { position: absolute; top: 14px; right: 14px; background: #2c2752; color: #e8e6ff; border: 0; border-radius: 10px; padding: 8px 14px; font: 600 13px var(--body); cursor: pointer; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; margin-top: 34px; counter-reset: s; }
+.steps div { background: #fff; border-radius: 18px; padding: 22px; counter-increment: s; }
+.steps div::before { content: counter(s); display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--dayink); color: var(--day); font: 700 16px var(--display); margin-bottom: 14px; }
+.steps b { display: block; font-size: 17px; margin-bottom: 4px; }
+.steps span { color: var(--daymuted); font-size: 15px; }
+.req { margin-top: 26px; color: var(--daymuted); font-size: 15px; }
+.faq { padding: 100px 0 110px; }
+.faq details { border-bottom: 1px solid #e6dccd; padding: 20px 0; }
+.faq summary { cursor: pointer; font: 600 19px var(--body); list-style: none; display: flex; justify-content: space-between; gap: 20px; }
+.faq summary::after { content: '+'; font: 500 26px var(--display); color: #d4661e; line-height: 1; }
+.faq details[open] summary::after { content: '−'; }
+.faq details p { color: var(--daymuted); margin: 12px 0 0; max-width: 52em; }
+.faq-list { margin-top: 30px; }
+footer { background: var(--dayink); color: #cfc9e0; padding: 46px 0; font-size: 15px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; align-items: center; }
+footer a { color: #fff; }
+.heart { color: #ff3b4f; }
+
+@media (max-width: 900px) {
+	.hero .wrap { grid-template-columns: 1fr; padding-top: 100px; }
+	.clock { max-width: 360px; order: -1; }
+	.top nav a { display: none; }
+	.nowtime { font-size: 40px; }
+	.simbox { padding: 20px; }
+	.days button { width: 38px; }
+	.house { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+	.dev { padding: 12px; }
+	.dev .vd { font-size: 12px; }
+	.log { font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+	<div class="wrap">
+		<a class="logo" href="#">
+			<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#161d45" stroke="#283170"/><path d="M20 6a10 10 0 1 0 6 16A8 8 0 0 1 20 6z" fill="#ffb547"/><circle cx="24" cy="9" r="3" fill="#2fd27a"/></svg>
+			NetCurfew
+		</a>
+		<nav>
+			<a href="#try"><span lang="ru">Попробовать</span><span lang="en">Try it</span></a>
+			<a href="#why"><span lang="ru">Как устроено</span><span lang="en">How it works</span></a>
+			<a href="#install"><span lang="ru">Установка</span><span lang="en">Install</span></a>
+			<a href="https://github.com/proskurnin/NetCurfew">GitHub</a>
+			<span class="lang"><button data-set="ru">RU</button><button data-set="en">EN</button></span>
+		</nav>
+	</div>
+</header>
+
+<!-- 1. night: hero -->
+<section class="hero">
+	<div class="stars" id="stars"></div>
+	<div class="wrap">
+		<div>
+			<div class="kicker">OpenWrt · LuCI · open source</div>
+			<h1>NetCurfew</h1>
+			<div class="state"><span class="dot"></span>On</div>
+			<p class="tag">
+				<span lang="ru">Расписание интернета для каждого устройства в доме. Прямо на роутере, без облаков, подписок и приложений на телефонах детей.</span>
+				<span lang="en">Internet schedules for every device at home. Right on the router: no cloud, no subscription, no apps on the kids' phones.</span>
+			</p>
+			<div class="cta">
+				<a class="btn primary" href="#install"><span lang="ru">Установить за минуту</span><span lang="en">Install in a minute</span></a>
+				<a class="btn ghost" href="https://github.com/proskurnin/NetCurfew"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+			</div>
+			<div class="facts">
+				<span lang="ru">бесплатно, Apache-2.0</span><span lang="en">free, Apache-2.0</span>
+				<span>OpenWrt 23.05+</span>
+				<span lang="ru">русский и английский</span><span lang="en">English and Russian</span>
+			</div>
+		</div>
+		<svg class="clock" id="clock" viewBox="0 0 400 400" aria-hidden="true"></svg>
+	</div>
+	<div class="scroll-hint"><span lang="ru">листайте — ночь сменится утром ↓</span><span lang="en">scroll — night turns into morning ↓</span></div>
+</section>
+
+<!-- 2. simulator -->
+<section class="sim" id="try">
+	<div class="wrap">
+		<div class="kicker"><span lang="ru">Попробуйте прямо здесь</span><span lang="en">Try it right here</span></div>
+		<h2><span lang="ru">Двигайте время — смотрите, у кого есть интернет</span><span lang="en">Move the clock and see who's online</span></h2>
+		<p class="lead">
+			<span lang="ru">Это та же логика, что работает на роутере: устройства разложены по группам, на группу «Дети» действуют три расписания. Неразобранное устройство не получает интернет никогда.</span>
+			<span lang="en">This is the same logic the router runs: devices sit in groups, three schedules apply to the Kids group. An unassigned device never gets internet.</span>
+		</p>
+
+		<div class="simbox">
+			<div class="timeline-head">
+				<div class="nowtime" id="simTime">23:10<small id="simDayName"></small></div>
+				<div class="days" id="days"></div>
+			</div>
+			<div class="track" id="track">
+				<div class="bg" id="bands"></div>
+				<div class="thumb" id="thumb"></div>
+			</div>
+			<div class="ticks"><span>00</span><span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div>
+
+			<div class="toggles">
+				<label class="tg"><input type="checkbox" id="tNight" checked><span class="sw"></span><span lang="ru">«Ночь» 22:30–07:00</span><span lang="en">“Bedtime” 22:30–07:00</span></label>
+				<label class="tg"><input type="checkbox" id="tLessons" checked><span class="sw"></span><span lang="ru">«Уроки» 15:00–18:00, будни</span><span lang="en">“Homework” 15:00–18:00, weekdays</span></label>
+				<label class="tg"><input type="checkbox" id="tAway"><span class="sw"></span><span lang="ru">«Пока мамы нет дома»</span><span lang="en">“While Mom is away”</span></label>
+				<label class="tg"><input type="checkbox" id="tMom" checked><span class="sw"></span><span lang="ru">iPhone мамы дома</span><span lang="en">Mom's iPhone at home</span></label>
+				<label class="tg pause"><input type="checkbox" id="tPause"><span class="sw"></span><span lang="ru">Пауза: интернет всем на 1 час</span><span lang="en">Pause: internet for everyone, 1 hour</span></label>
+			</div>
+			<div class="pausebar" id="pausebar"></div>
+
+			<div class="house" id="house"></div>
+			<div class="log" id="log"></div>
+		</div>
+	</div>
+</section>
+
+<!-- 3. why prerouting -->
+<section class="path" id="why">
+	<div class="wrap">
+		<div class="kicker"><span lang="ru">Почему не обычное правило файрвола</span><span lang="en">Why not a plain firewall rule</span></div>
+		<h2><span lang="ru">Пакет останавливается раньше, чем его заберёт прокси</span><span lang="en">The packet is stopped before a proxy can grab it</span></h2>
+		<p class="lead">
+			<span lang="ru">На многих роутерах работает прозрачный прокси — sing-box, Xray, Clash. Он перехватывает трафик на входе, и правило в цепочке forward такой трафик просто не видит: YouTube и Instagram открываются, хотя «всё заблокировано». NetCurfew ставит свою таблицу nftables в prerouting с приоритетом raw − 10 — раньше любого прокси.</span>
+			<span lang="en">Many routers run a transparent proxy — sing-box, Xray, Clash. It intercepts traffic on the way in, so a rule in the forward chain never sees it: YouTube and Instagram still load while "everything is blocked". NetCurfew puts its own nftables table at prerouting, priority raw − 10 — ahead of any proxy.</span>
+		</p>
+		<div class="lanes">
+			<div class="lane bad">
+				<h3><span lang="ru">Правило в fw4 forward</span><span lang="en">Rule in fw4 forward</span><span class="pill"><span lang="ru">пакет проскочил</span><span lang="en">packet slips through</span></span></h3>
+				<div class="sv"><svg viewBox="0 0 1000 170" id="laneBad"></svg></div>
+				<p><span lang="ru">Прокси забрал пакет в prerouting и отправил его сам — до forward пакет не дошёл.</span><span lang="en">The proxy took the packet at prerouting and sent it itself; the packet never reached forward.</span></p>
+			</div>
+			<div class="lane good">
+				<h3>NetCurfew<span class="pill"><span lang="ru">пакет отброшен</span><span lang="en">packet dropped</span></span></h3>
+				<div class="sv"><svg viewBox="0 0 1000 170" id="laneGood"></svg></div>
+				<p><span lang="ru">Решение принимается на самом первом шаге. DNS, DHCP и сам роутер остаются доступны, трафик внутри сети не трогается.</span><span lang="en">The decision is made at the very first step. DNS, DHCP and the router itself stay reachable; LAN-to-LAN traffic is untouched.</span></p>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- 4. dawn: real screens -->
+<section class="screens">
+	<div class="wrap">
+		<div class="kicker"><span lang="ru">Так это выглядит в LuCI</span><span lang="en">What it looks like in LuCI</span></div>
+		<h2><span lang="ru">Обычная страница роутера, без отдельного приложения</span><span lang="en">A regular router page, no separate app</span></h2>
+		<p class="lead">
+			<span lang="ru">Службы → NetCurfew. Устройства находятся сами: имя, производитель, MAC, IP, Wi-Fi или кабель. Подпись и группа сохраняются сразу, без кнопки «Сохранить».</span>
+			<span lang="en">Services → NetCurfew. Devices are discovered automatically: name, vendor, MAC, IP, Wi-Fi or cable. Labels and groups are saved instantly, no Save button.</span>
+		</p>
+		<div class="tabs" id="shotTabs">
+			<button class="on" data-shot="devices"><span lang="ru">Устройства</span><span lang="en">Devices</span></button>
+			<button data-shot="schedules"><span lang="ru">Расписания и группы</span><span lang="en">Schedules &amp; groups</span></button>
+		</div>
+		<div class="frame">
+			<div class="bar"><i></i><i></i><i></i><span>192.168.1.1/cgi-bin/luci/admin/services/netcurfew</span></div>
+			<div class="viewport">
+				<img data-shot="devices" lang="ru" src="img/devices-ru.webp" alt="Вкладка «Устройства»" width="2560" height="2258">
+				<img data-shot="devices" lang="en" src="img/devices-en.webp" alt="Devices tab" width="2560" height="2222">
+				<img data-shot="schedules" lang="ru" src="img/schedules-ru.webp" alt="Вкладка «Расписания»" width="2560" height="1665" loading="lazy" hidden>
+				<img data-shot="schedules" lang="en" src="img/schedules-en.webp" alt="Schedules tab" width="2560" height="1665" loading="lazy" hidden>
+			</div>
+		</div>
+		<div class="callouts">
+			<div><b>● On / ● Off</b><span lang="ru">Над вкладками всегда видно, включён ли фильтр.</span><span lang="en">The header always shows whether filtering is on.</span></div>
+			<div><b><span lang="ru">Сортировка и фильтры</span><span lang="en">Sort &amp; filter</span></b><span lang="ru">По любой колонке, по группе, статусу и поиску.</span><span lang="en">By any column, group, status or search.</span></div>
+			<div><b><span lang="ru">Пауза с отсчётом</span><span lang="en">Pause with countdown</span></b><span lang="ru">30 мин, 1 ч, 2 ч или своё число минут.</span><span lang="en">30 min, 1 h, 2 h or any number of minutes.</span></div>
+		</div>
+	</div>
+</section>
+
+<!-- 5. day: spec -->
+<section class="day spec">
+	<div class="wrap">
+		<div class="kicker"><span lang="ru">Что умеет</span><span lang="en">What it does</span></div>
+		<h2><span lang="ru">Всё, что нужно семье, и ничего лишнего</span><span lang="en">Everything a family needs, nothing more</span></h2>
+		<div class="spec-grid">
+			<div><b><span lang="ru">Группы с иконками</span><span lang="en">Groups with icons</span></b><span lang="ru">🧒 Дети, 🧑 Взрослые, 🏠 Умный дом, 📡 Сеть — или свои, сколько угодно.</span><span lang="en">🧒 Kids, 🧑 Adults, 🏠 Smart home, 📡 Network — or your own, as many as you like.</span></div>
+			<div><b><span lang="ru">Несколько расписаний</span><span lang="en">Several schedules</span></b><span lang="ru">«Без интернета в это время» или «интернет только в это время», дни недели, ночные окна через полночь.</span><span lang="en">"No internet during this time" or "internet only during this time", weekdays, overnight windows.</span></div>
+			<div><b><span lang="ru">Условия</span><span lang="en">Conditions</span></b><span lang="ru">Период дат (каникулы) и присутствие устройства: «пока телефона родителей нет дома».</span><span lang="en">Date range (holidays) and device presence: "while the parents' phone is away".</span></div>
+			<div><b><span lang="ru">Неразобранные — без сети</span><span lang="en">Unassigned stay offline</span></b><span lang="ru">Новый телефон или случайный MAC не обойдут правила. Пауза это не снимает.</span><span lang="en">A new phone or a random MAC can't skip the rules. Pause doesn't lift this.</span></div>
+			<div><b><span lang="ru">Производитель по MAC</span><span lang="en">Vendor by MAC</span></b><span lang="ru">Локальная база OUI (~400 КБ), без запросов в интернет при каждом устройстве.</span><span lang="en">Local OUI database (~400 KB), no online lookups per device.</span></div>
+			<div><b><span lang="ru">Wi-Fi-репитеры</span><span lang="en">Wi-Fi repeaters</span></b><span lang="ru">Клиенты за репитером, подменяющим MAC, различаются по IP — блокировка одного не отключает всех.</span><span lang="en">Clients behind a MAC-translating repeater are told apart by IP — blocking one doesn't cut off the rest.</span></div>
+			<div><b><span lang="ru">Прозрачный прокси</span><span lang="en">Transparent proxies</span></b><span lang="ru">sing-box, Xray, Clash, v2ray — фильтр срабатывает раньше них.</span><span lang="en">sing-box, Xray, Clash, v2ray — the filter acts before them.</span></div>
+			<div><b><span lang="ru">Лёгкий</span><span lang="en">Lightweight</span></b><span lang="ru">ucode + nftables, проверка раз в минуту и при выдаче DHCP-адреса. Правила переписываются, только если что-то изменилось.</span><span lang="en">ucode + nftables, a check every minute and on DHCP events. Rules are rewritten only when something changed.</span></div>
+			<div><b><span lang="ru">Командная строка</span><span lang="en">Command line</span></b><span class="mono" style="font-size:14px">netcurfew status · pause 60 · tick</span></div>
+		</div>
+	</div>
+</section>
+
+<!-- 6. install -->
+<section class="day install" id="install">
+	<div class="wrap">
+		<div class="kicker"><span lang="ru">Установка</span><span lang="en">Install</span></div>
+		<h2><span lang="ru">Одна команда на роутере</span><span lang="en">One command on the router</span></h2>
+		<p class="lead"><span lang="ru">Зайдите на роутер по SSH под root и выполните:</span><span lang="en">SSH into the router as root and run:</span></p>
+		<div class="term"><button class="copy" id="copy"><span lang="ru">Скопировать</span><span lang="en">Copy</span></button><span class="p">root@OpenWrt:~# </span><span id="cmd">wget -qO- https://raw.githubusercontent.com/proskurnin/NetCurfew/main/install.sh | sh</span>
+<span class="cm"><span lang="ru"># обновление — та же команда, настройки сохраняются</span><span lang="en"># upgrade — same command, settings are kept</span></span>
+<span class="cm"><span lang="ru"># удаление: … | sh -s uninstall</span><span lang="en"># remove: … | sh -s uninstall</span></span></div>
+		<div class="steps">
+			<div><b><span lang="ru">Разложите устройства</span><span lang="en">Sort the devices</span></b><span lang="ru">Службы → NetCurfew → Устройства: подпишите и назначьте группы. Дайте странице несколько минут — телефоны и ТВ появятся сами.</span><span lang="en">Services → NetCurfew → Devices: label them and pick groups. Give it a few minutes — phones and TVs show up on their own.</span></div>
+			<div><b><span lang="ru">Настройте расписания</span><span lang="en">Set schedules</span></b><span lang="ru">Поправьте пример «Ночь» или добавьте свои: уроки, выходные, каникулы.</span><span lang="en">Adjust the sample “Bedtime” or add your own: homework, weekends, holidays.</span></div>
+			<div><b><span lang="ru">Включите</span><span lang="en">Switch it on</span></b><span lang="ru">Настройки → Включить. В шапке загорится зелёное ● On.</span><span lang="en">Settings → Enable. The header turns to a green ● On.</span></div>
+		</div>
+		<p class="req"><span lang="ru">Нужен OpenWrt 23.05 или новее с firewall4 (nftables). Проверено на 25.12. Недостающие пакеты (rpcd-mod-ucode, ucode-mod-*, kmod-nft-fib) установщик поставит сам через apk или opkg.</span><span lang="en">Requires OpenWrt 23.05 or newer with firewall4 (nftables). Tested on 25.12. Missing packages (rpcd-mod-ucode, ucode-mod-*, kmod-nft-fib) are installed automatically via apk or opkg.</span></p>
+	</div>
+</section>
+
+<!-- 7. faq -->
+<section class="day faq">
+	<div class="wrap">
+		<div class="kicker">FAQ</div>
+		<h2><span lang="ru">Частые вопросы</span><span lang="en">Questions</span></h2>
+		<div class="faq-list">
+			<details><summary><span lang="ru">Телефон взрослого вдруг остался без интернета</span><span lang="en">An adult's phone suddenly lost internet</span></summary>
+				<p><span lang="ru">iOS, Android и Windows умеют подставлять случайный MAC-адрес, а некоторые ещё и меняют его со временем. Новый адрес — новое, неразобранное устройство. Для таких телефонов включите «Фиксированный» частный адрес (iOS 18+) или отключите его для домашней сети. Детским устройствам это тоже стоит сделать, чтобы расписания продолжали действовать.</span><span lang="en">iOS, Android and Windows can use a random MAC address, and some rotate it. A new address is a new, unassigned device. Set the private address to “Fixed” (iOS 18+) or turn it off for your home network. Do the same on kids' devices so their schedules keep applying.</span></p></details>
+			<details><summary><span lang="ru">Ребёнок может обойти фильтр?</span><span lang="en">Can a kid get around it?</span></summary>
+				<p><span lang="ru">Сменить MAC — нет: устройство станет неразобранным и останется без сети. Остаются мобильный интернет и чужой Wi-Fi — их роутер не контролирует. Если в доме есть второй роутер или mesh в режиме роутера, его трафик тоже идёт мимо.</span><span lang="en">Changing the MAC doesn't help: the device becomes unassigned and stays offline. Mobile data and someone else's Wi-Fi remain — the router can't control those. A second router or a mesh node in router mode also bypasses it.</span></p></details>
+			<details><summary><span lang="ru">Что с IPv6?</span><span lang="en">What about IPv6?</span></summary>
+				<p><span lang="ru">Устройства опознаются по MAC, поэтому IPv6 от подключённого напрямую устройства фильтруется так же. За репитером с подменой MAC по отдельности различим только IPv4; если заблокировано устройство за репитером, IPv6 от этого репитера блокируется целиком.</span><span lang="en">Devices are matched by MAC, so IPv6 from a directly connected device is filtered too. Behind a MAC-translating repeater only IPv4 can be told apart; when a device behind it is blocked, IPv6 from that repeater is blocked as a whole.</span></p></details>
+			<details><summary><span lang="ru">Сам роутер и DNS останутся доступны?</span><span lang="en">Will the router and DNS stay reachable?</span></summary>
+				<p><span lang="ru">Да. Фильтруется только трафик, уходящий в интернет. Страница роутера, DNS, DHCP и трафик между устройствами дома не трогаются.</span><span lang="en">Yes. Only traffic heading to the internet is filtered. The router page, DNS, DHCP and traffic between home devices are left alone.</span></p></details>
+			<details><summary><span lang="ru">Интерфейс на русском?</span><span lang="en">Which languages?</span></summary>
+				<p><span lang="ru">Да, язык берётся из браузера. Чтобы стандартные кнопки LuCI тоже были на русском, установите пакет luci-i18n-base-ru.</span><span lang="en">English and Russian; LuCI picks the language from the browser.</span></p></details>
+			<details><summary><span lang="ru">Как удалить?</span><span lang="en">How do I remove it?</span></summary>
+				<p><span lang="ru">Той же командой с аргументом: <code>wget -qO- …/install.sh | sh -s uninstall</code>. Настройки остаются в /etc/config/netcurfew* — удалите их вручную, если не нужны.</span><span lang="en">Same command with an argument: <code>wget -qO- …/install.sh | sh -s uninstall</code>. Settings stay in /etc/config/netcurfew* — delete them by hand if you don't need them.</span></p></details>
+		</div>
+	</div>
+</section>
+
+<footer>
+	<div class="wrap">
+		<div>NetCurfew · <a href="https://github.com/proskurnin/NetCurfew">GitHub</a> · Apache-2.0</div>
+		<div>made with <span class="heart">♥</span> by Roman A. Proskurnin</div>
+	</div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const pad = n => String(n).padStart(2, '0');
+const hm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+
+/* ---------------- language: saved manual choice > #en/#ru > browser (EN only without Russian) > RU */
+const LKEY = 'lang-v3';
+function detectLang() {
+	try { const s = localStorage.getItem(LKEY); if (s === 'ru' || s === 'en') return s; } catch (e) {}
+	const h = location.hash.toLowerCase();
+	if (h === '#en' || h === '#ru') return h.slice(1);
+	const langs = (navigator.languages || [navigator.language || '']).map(l => (l || '').toLowerCase());
+	if (langs.some(l => l.startsWith('en')) && !langs.some(l => l.startsWith('ru'))) return 'en';
+	return 'ru';
+}
+let lang = detectLang();
+const TXT = {
+	ru: {
+		title: 'NetCurfew — расписание интернета для каждого устройства на роутере OpenWrt',
+		days: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+		dayFull: ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'],
+		kids: 'Дети', adults: 'Взрослые', home: 'Умный дом', none: 'не разобрано',
+		ok: 'интернет есть', no: 'без интернета', away: 'не дома',
+		night: 'Ночь', lessons: 'Уроки', awayS: 'Пока мамы нет',
+		unassigned: 'не разобрано', paused: 'пауза',
+		devs: ['Ноутбук сына', 'PlayStation 5', 'iPhone дочки', 'iPhone мамы', 'MacBook папы', 'Телевизор', 'Чей-то телефон'],
+		pauseLeft: 'Пауза: расписания сняты ещё на %s. Неразобранные — всё равно без сети.',
+		logHead: '# nft list table inet netcurfew — что решил роутер в %s',
+		copied: 'Скопировано ✓', copy: 'Скопировать',
+		lane: { dev: 'Устройство', pre: 'prerouting', proxy: 'прозрачный прокси', fwd: 'forward', net: 'интернет', rule: 'правило fw4', nc: 'NetCurfew', drop: 'drop' },
+		clockOn: 'Сейчас', clockBlocked: 'детям — сон', clockFree: 'интернет есть',
+	},
+	en: {
+		title: 'NetCurfew — internet schedules for every device on your OpenWrt router',
+		days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+		dayFull: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+		kids: 'Kids', adults: 'Adults', home: 'Smart home', none: 'unassigned',
+		ok: 'online', no: 'no internet', away: 'not home',
+		night: 'Bedtime', lessons: 'Homework', awayS: 'Mom away',
+		unassigned: 'unassigned', paused: 'paused',
+		devs: ["Son's laptop", 'PlayStation 5', "Daughter's iPhone", "Mom's iPhone", "Dad's MacBook", 'TV', "Someone's phone"],
+		pauseLeft: 'Pause: schedules lifted for another %s. Unassigned devices still stay offline.',
+		logHead: '# nft list table inet netcurfew — what the router decided at %s',
+		copied: 'Copied ✓', copy: 'Copy',
+		lane: { dev: 'Device', pre: 'prerouting', proxy: 'transparent proxy', fwd: 'forward', net: 'internet', rule: 'fw4 rule', nc: 'NetCurfew', drop: 'drop' },
+		clockOn: 'Now', clockBlocked: 'kids: sleep', clockFree: 'online',
+	}
+};
+const t = () => TXT[lang];
+
+function applyLang(l, save) {
+	lang = l;
+	document.documentElement.dataset.lang = l;
+	document.documentElement.lang = l;
+	document.title = t().title;
+	document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.set === l));
+	if (save) try { localStorage.setItem(LKEY, l); } catch (e) {}
+	renderAll();
+}
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.set, true)));
+
+/* ---------------- stars */
+(() => {
+	const box = $('#stars');
+	for (let i = 0; i < 90; i++) {
+		const s = document.createElement('i');
+		s.style.left = Math.random() * 100 + '%';
+		s.style.top = Math.random() * 100 + '%';
+		s.style.animationDelay = (Math.random() * 4).toFixed(2) + 's';
+		if (Math.random() < .15) { s.style.width = s.style.height = '3px'; }
+		box.appendChild(s);
+	}
+})();
+
+/* ---------------- hero clock: real local time on a 24h dial */
+const NIGHT = [22 * 60 + 30, 7 * 60];
+function arcPath(cx, cy, r, m1, m2) {
+	const a = m => (m / 1440) * 2 * Math.PI - Math.PI / 2;
+	let span = (m2 - m1 + 1440) % 1440;
+	const x1 = cx + r * Math.cos(a(m1)), y1 = cy + r * Math.sin(a(m1));
+	const x2 = cx + r * Math.cos(a(m2)), y2 = cy + r * Math.sin(a(m2));
+	return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${span > 720 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+}
+function inWin(m, s, e) { return s <= e ? (m >= s && m < e) : (m >= s || m < e); }
+function renderClock() {
+	const c = $('#clock'); c.replaceChildren();
+	const defs = svg('defs', {}, c);
+	const g1 = svg('radialGradient', { id: 'face', cx: '50%', cy: '45%', r: '60%' }, defs);
+	svg('stop', { offset: '0%', 'stop-color': '#1f2869' }, g1); svg('stop', { offset: '100%', 'stop-color': '#0d1233' }, g1);
+	svg('circle', { cx: 200, cy: 200, r: 190, fill: 'url(#face)', stroke: '#2c3580', 'stroke-width': 2 }, c);
+	svg('circle', { cx: 200, cy: 200, r: 150, fill: 'none', stroke: '#222a6a', 'stroke-width': 26 }, c);
+	svg('path', { d: arcPath(200, 200, 150, NIGHT[0], NIGHT[1]), fill: 'none', stroke: '#7483ff', 'stroke-width': 26, 'stroke-linecap': 'round' }, c);
+	svg('path', { d: arcPath(200, 200, 150, 15 * 60, 18 * 60), fill: 'none', stroke: '#ffb547', 'stroke-width': 26, 'stroke-linecap': 'round', opacity: .9 }, c);
+	for (let h = 0; h < 24; h++) {
+		const a = h / 24 * 2 * Math.PI - Math.PI / 2, major = h % 3 === 0;
+		svg('line', { x1: 200 + 172 * Math.cos(a), y1: 200 + 172 * Math.sin(a), x2: 200 + (major ? 182 : 178) * Math.cos(a), y2: 200 + (major ? 182 : 178) * Math.sin(a), stroke: major ? '#aab1e8' : '#4b5394', 'stroke-width': major ? 3 : 2, 'stroke-linecap': 'round' }, c);
+		if (major) { const tx = svg('text', { x: 200 + 118 * Math.cos(a), y: 200 + 118 * Math.sin(a) + 5, 'text-anchor': 'middle', 'font-size': 14, fill: '#7d86c4' }, c); tx.textContent = pad(h); }
+	}
+	const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+	const a = m / 1440 * 2 * Math.PI - Math.PI / 2;
+	svg('line', { x1: 200, y1: 200, x2: 200 + 160 * Math.cos(a), y2: 200 + 160 * Math.sin(a), stroke: '#fff', 'stroke-width': 4, 'stroke-linecap': 'round' }, c);
+	svg('circle', { cx: 200 + 160 * Math.cos(a), cy: 200 + 160 * Math.sin(a), r: 9, fill: '#fff' }, c);
+	svg('circle', { cx: 200, cy: 200, r: 64, fill: '#0b1030', stroke: '#2c3580' }, c);
+	const tm = svg('text', { x: 200, y: 200, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 600, fill: '#fff' }, c); tm.textContent = hm(m);
+	const blocked = inWin(m, NIGHT[0], NIGHT[1]);
+	const st = svg('text', { x: 200, y: 224, 'text-anchor': 'middle', 'font-size': 12, fill: blocked ? '#aab3ff' : '#2fd27a' }, c);
+	st.textContent = blocked ? '🧒 ' + t().clockBlocked : '🧒 ' + t().clockFree;
+}
+setInterval(renderClock, 30000);
+
+/* ---------------- simulator */
+const S = { min: 23 * 60 + 10, day: 2, night: true, lessons: true, away: false, mom: true, pause: false };
+const DEV = [
+	{ ic: '💻', g: 'kids', mac: '3c:7c:3f:1a:22:51' },
+	{ ic: '🎮', g: 'kids', mac: 'e8:6e:3a:5b:10:c4' },
+	{ ic: '📱', g: 'kids', mac: '7a:2e:91:c0:4d:13' },
+	{ ic: '📱', g: 'adults', mac: 'f2:45:a0:7d:39:6e', mom: true },
+	{ ic: '💻', g: 'adults', mac: 'a4:83:e7:41:0b:9f' },
+	{ ic: '📺', g: 'home', mac: '64:e4:a5:18:c2:7d' },
+	{ ic: '❔', g: 'none', mac: 'd2:7b:33:e5:16:4a' },
+];
+const GI = { kids: '🧒', adults: '🧑', home: '🏠', none: '❔' };
+
+function kidsRules() {
+	const r = [];
+	const m = S.min, d = S.day;
+	if (S.night) {
+		// the window belongs to the day it starts on; after midnight it is still yesterday's window
+		if (inWin(m, NIGHT[0], NIGHT[1])) r.push({ n: t().night, until: '07:00' });
+	}
+	if (S.lessons && d < 5 && inWin(m, 15 * 60, 18 * 60)) r.push({ n: t().lessons, until: '18:00' });
+	if (S.away && !S.mom) r.push({ n: t().awayS, until: null });
+	return r;
+}
+function verdict(dv) {
+	if (dv.mom && !S.mom) return { s: 'away' };
+	if (dv.g === 'none') return { s: 'no', why: t().unassigned };
+	if (dv.g === 'kids' && !S.pause) {
+		const r = kidsRules();
+		if (r.length) return { s: 'no', why: r.map(x => x.n).join(', '), until: r[0].until };
+	}
+	return { s: 'ok' };
+}
+function renderBands() {
+	const box = $('#bands'); box.replaceChildren();
+	const add = (cls, s, e, label) => {
+		const segs = s <= e ? [[s, e]] : [[s, 1440], [0, e]];
+		segs.forEach(([a, b]) => {
+			const el = document.createElement('div');
+			el.className = 'band ' + cls;
+			el.style.left = (a / 1440 * 100) + '%'; el.style.width = ((b - a) / 1440 * 100) + '%';
+			el.textContent = label; box.appendChild(el);
+		});
+	};
+	add('night' + (S.night ? '' : ' off'), NIGHT[0], NIGHT[1], t().night);
+	add('lessons' + (S.lessons && S.day < 5 ? '' : ' off'), 15 * 60, 18 * 60, t().lessons);
+	$('#thumb').style.left = (S.min / 1440 * 100) + '%';
+}
+function renderSim() {
+	const T = t();
+	$('#simTime').firstChild.nodeValue = hm(S.min);
+	$('#simDayName').textContent = T.dayFull[S.day];
+	const days = $('#days'); days.replaceChildren();
+	T.days.forEach((dn, i) => {
+		const b = document.createElement('button'); b.textContent = dn; b.className = i === S.day ? 'on' : '';
+		b.addEventListener('click', () => { S.day = i; renderSim(); }); days.appendChild(b);
+	});
+	renderBands();
+	const house = $('#house'); house.replaceChildren();
+	const lines = [T.logHead.replace('%s', hm(S.min))];
+	DEV.forEach((dv, i) => {
+		const v = verdict(dv);
+		const el = document.createElement('div');
+		el.className = 'dev ' + v.s;
+		const gname = { kids: T.kids, adults: T.adults, home: T.home, none: T.none }[dv.g];
+		el.innerHTML = '<div class="ic"></div><div class="nm"></div><div class="gr"></div><div class="vd"></div>';
+		el.querySelector('.ic').textContent = dv.ic;
+		el.querySelector('.nm').textContent = T.devs[i];
+		el.querySelector('.gr').textContent = GI[dv.g] + ' ' + gname;
+		el.querySelector('.vd').textContent = v.s === 'ok' ? T.ok : v.s === 'away' ? T.away : T.no + (v.until ? ' · ' + (lang === 'ru' ? 'до ' : 'until ') + v.until : '');
+		house.appendChild(el);
+		if (v.s === 'away') return;
+		const pre = '  ether saddr ' + dv.mac + ' ';
+		lines.push(v.s === 'ok'
+			? pre + '<span class="a">return</span>  <span class="c"># ' + escapeHtml(T.devs[i]) + '</span>'
+			: pre + '<span class="d">drop</span>    <span class="c"># ' + escapeHtml(T.devs[i]) + ': ' + escapeHtml(v.why) + '</span>');
+	});
+	$('#log').innerHTML = lines.map((l, i) => i ? l : '<span class="c">' + escapeHtml(l) + '</span>').join('\n');
+	$('#pausebar').textContent = S.pause ? T.pauseLeft.replace('%s', fmtLeft(pauseLeft())) : '';
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+let pauseEnd = 0;
+function pauseLeft() { return Math.max(0, Math.round((pauseEnd - Date.now()) / 1000)); }
+function fmtLeft(s) { return Math.floor(s / 60) + ':' + pad(s % 60); }
+setInterval(() => {
+	if (!S.pause) return;
+	if (pauseLeft() <= 0) { S.pause = false; $('#tPause').checked = false; }
+	renderSim();
+}, 1000);
+
+[['tNight', 'night'], ['tLessons', 'lessons'], ['tAway', 'away'], ['tMom', 'mom'], ['tPause', 'pause']].forEach(([id, k]) => {
+	const el = $('#' + id); el.checked = S[k];
+	el.addEventListener('change', () => {
+		S[k] = el.checked;
+		if (k === 'pause' && S.pause) pauseEnd = Date.now() + 3600 * 1000;
+		if (k === 'away' && S.away) { S.mom = false; $('#tMom').checked = false; }
+		renderSim();
+	});
+});
+
+// drag on the timeline
+(() => {
+	const tr = $('#track');
+	const set = ev => {
+		const r = tr.getBoundingClientRect();
+		const x = Math.min(Math.max(ev.clientX - r.left, 0), r.width - 1);
+		S.min = Math.round(x / r.width * 1440 / 5) * 5 % 1440;
+		renderSim();
+	};
+	let drag = false;
+	tr.addEventListener('pointerdown', ev => { drag = true; tr.setPointerCapture(ev.pointerId); set(ev); });
+	tr.addEventListener('pointermove', ev => { if (drag) set(ev); });
+	tr.addEventListener('pointerup', () => drag = false);
+	tr.addEventListener('pointercancel', () => drag = false);
+	tr.tabIndex = 0;
+	tr.addEventListener('keydown', ev => {
+		if (ev.key === 'ArrowRight') S.min = (S.min + 15) % 1440;
+		else if (ev.key === 'ArrowLeft') S.min = (S.min + 1440 - 15) % 1440;
+		else return;
+		ev.preventDefault(); renderSim();
+	});
+})();
+
+/* ---------------- packet lanes */
+function lane(id, good) {
+	const L = t().lane, c = $('#' + id); c.replaceChildren();
+	const nodes = [
+		{ x: 70, label: '📱 ' + L.dev },
+		{ x: 290, label: good ? '🛡 ' + L.nc : L.pre, sub: good ? 'prerouting · raw − 10' : '', hi: good },
+		{ x: 520, label: '🔀 ' + L.proxy, sub: 'tproxy' },
+		{ x: 740, label: L.fwd, sub: good ? '' : '⛔ ' + L.rule, warn: !good },
+		{ x: 930, label: '🌐 ' + L.net },
+	];
+	svg('line', { x1: 70, y1: 70, x2: 930, y2: 70, stroke: '#2f3878', 'stroke-width': 3, 'stroke-dasharray': '2 8', 'stroke-linecap': 'round' }, c);
+	nodes.forEach(n => {
+		const w = 150;
+		svg('rect', { x: n.x - w / 2, y: 44, width: w, height: 52, rx: 14, fill: n.hi ? 'rgba(47,210,122,.14)' : '#151b44', stroke: n.hi ? '#2fd27a' : n.warn ? '#ff5a5f' : '#323c86', 'stroke-width': 1.5 }, c);
+		const tx = svg('text', { x: n.x, y: 75, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 600, fill: '#eef0ff' }, c); tx.textContent = n.label;
+		if (n.sub) { const s = svg('text', { x: n.x, y: 122, 'text-anchor': 'middle', 'font-size': 13, fill: n.warn ? '#ff8a8e' : '#8f97c7' }, c); s.textContent = n.sub; }
+	});
+	let path;
+	if (good) {
+		path = 'M70 70 L290 70';
+		const x = svg('text', { x: 290, y: 30, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: '#ff5a5f' }, c); x.textContent = '✕ ' + L.drop;
+	} else {
+		path = 'M70 70 L520 70 C600 70 610 150 700 150 L860 150 C910 150 930 110 930 96';
+		svg('path', { d: 'M520 96 C600 96 610 150 700 150 L860 150 C910 150 930 110 930 96', fill: 'none', stroke: '#ff5a5f', 'stroke-width': 2, 'stroke-dasharray': '6 6', opacity: .6 }, c);
+	}
+	const dot = svg('circle', { r: 8, fill: good ? '#2fd27a' : '#ffb547' }, c);
+	const am = svg('animateMotion', { dur: good ? '2.4s' : '3.6s', repeatCount: 'indefinite', path: path, keyPoints: '0;1;1', keyTimes: '0;0.75;1', calcMode: 'linear' }, dot);
+	if (good) svg('animate', { attributeName: 'opacity', values: '1;1;0;0', keyTimes: '0;0.72;0.8;1', dur: '2.4s', repeatCount: 'indefinite' }, dot);
+}
+
+/* ---------------- screenshots tabs */
+document.querySelectorAll('#shotTabs button').forEach(b => b.addEventListener('click', () => {
+	document.querySelectorAll('#shotTabs button').forEach(x => x.classList.toggle('on', x === b));
+	document.querySelectorAll('.viewport img').forEach(img => img.hidden = img.dataset.shot !== b.dataset.shot);
+	$('.viewport').scrollTop = 0;
+}));
+
+/* ---------------- copy */
+$('#copy').addEventListener('click', () => {
+	const txt = $('#cmd').textContent;
+	const done = () => { const b = $('#copy'); b.textContent = t().copied; setTimeout(() => { b.replaceChildren(); b.insertAdjacentHTML('beforeend', '<span lang="ru">Скопировать</span><span lang="en">Copy</span>'); }, 1800); };
+	if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => {});
+	else { const r = document.createRange(); r.selectNodeContents($('#cmd')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); done(); }
+});
+
+function renderAll() { renderClock(); renderSim(); lane('laneBad', false); lane('laneGood', true); }
+applyLang(lang, false);
+})();
+</script>
+</body>
+</html>
