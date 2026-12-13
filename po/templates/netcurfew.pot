@@ -1,0 +1,401 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8"
+
+msgid "Filtering is enabled"
+msgstr ""
+
+msgid "Filtering is disabled"
+msgstr ""
+
+msgid "Not assigned"
+msgstr ""
+
+msgid "today %s"
+msgstr ""
+
+msgid "Repeater uplink"
+msgstr ""
+
+msgid "Wi-Fi %s (%s GHz%s)"
+msgstr ""
+
+msgid "Behind a repeater"
+msgstr ""
+
+msgid "Wired"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Owner / label"
+msgstr ""
+
+msgid "Group"
+msgstr ""
+
+msgid "Device name"
+msgstr ""
+
+msgid "MAC address"
+msgstr ""
+
+msgid "Vendor"
+msgstr ""
+
+msgid "IP address"
+msgstr ""
+
+msgid "Connection"
+msgstr ""
+
+msgid "First seen"
+msgstr ""
+
+msgid "Last seen"
+msgstr ""
+
+msgid "No internet: not assigned to a group"
+msgstr ""
+
+msgid "No internet until %s (%s)"
+msgstr ""
+
+msgid "No internet (%s)"
+msgstr ""
+
+msgid "Online"
+msgstr ""
+
+msgid "Offline"
+msgstr ""
+
+msgid "NetCurfew is disabled: internet is not restricted."
+msgstr ""
+
+msgid "Assign devices to groups below, then turn NetCurfew on in the settings."
+msgstr ""
+
+msgid "Open settings"
+msgstr ""
+
+msgid "Schedules are paused, internet is open. Time left:"
+msgstr ""
+
+msgid "%s: no internet until %s (%s)"
+msgstr ""
+
+msgid "%s: no internet (%s)"
+msgstr ""
+
+msgid "No schedule restricts internet right now."
+msgstr ""
+
+msgid "%d unassigned devices have no internet. Assign them to a group in the table below."
+msgstr ""
+
+msgid "min"
+msgstr ""
+
+msgid "Give internet to everyone for:"
+msgstr ""
+
+msgid "30 min"
+msgstr ""
+
+msgid "1 hour"
+msgstr ""
+
+msgid "2 hours"
+msgstr ""
+
+msgid "Enter minutes from 1 to 1440."
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "Cancel pause"
+msgstr ""
+
+msgid "Unassigned devices stay without internet."
+msgstr ""
+
+msgid "Packets dropped: %d. Device list updated %s."
+msgstr ""
+
+msgid "Could not save: %s"
+msgstr ""
+
+msgid "— not assigned —"
+msgstr ""
+
+msgid "label"
+msgstr ""
+
+msgid "Forget this device"
+msgstr ""
+
+msgid "Forget device %s? If it connects again it will appear as unassigned."
+msgstr ""
+
+msgid "Private MAC"
+msgstr ""
+
+msgid "The device hides its real MAC address (private/random address), so the vendor is unknown."
+msgstr ""
+
+msgid "unknown vendor"
+msgstr ""
+
+msgid "No internet"
+msgstr ""
+
+msgid "until %s"
+msgstr ""
+
+msgid "name not reported"
+msgstr ""
+
+msgid "now"
+msgstr ""
+
+msgid "first %s"
+msgstr ""
+
+msgid "Sort"
+msgstr ""
+
+msgid "No devices match the filter."
+msgstr ""
+
+msgid "Shown %d of %d"
+msgstr ""
+
+msgid "All groups"
+msgstr ""
+
+msgid "Search: label, name, MAC, vendor, IP"
+msgstr ""
+
+msgid "Any status"
+msgstr ""
+
+msgid "Add device"
+msgstr ""
+
+msgid "Internet access schedules for devices on the local network. Devices are found automatically; assign each one to a group, groups are restricted by schedules. Changes in the table are saved immediately."
+msgstr ""
+
+msgid "Devices"
+msgstr ""
+
+msgid "How to find a device: on iPhone open Settings → Wi-Fi → (i) next to the network → \"Wi-Fi Address\"; on Android Settings → Wi-Fi → network → \"MAC address\". Or turn Wi-Fi off and on and watch which row changes. \"Private MAC\" means the device hides its vendor."
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+msgid "Add device manually:"
+msgstr ""
+
+msgid "Mon"
+msgstr ""
+
+msgid "Tue"
+msgstr ""
+
+msgid "Wed"
+msgstr ""
+
+msgid "Thu"
+msgstr ""
+
+msgid "Fri"
+msgstr ""
+
+msgid "Sat"
+msgstr ""
+
+msgid "Sun"
+msgstr ""
+
+msgid "Use HH:MM, e.g. 21:30"
+msgstr ""
+
+msgid "Use YYYY-MM-DD, e.g. 2027-06-01"
+msgstr ""
+
+msgid "A schedule restricts the selected groups. \"No internet during this time\" blocks inside the time window, \"Internet only during this time\" blocks outside it. Several schedules may apply to one group; the group has no internet if any of them restricts it. Optional conditions: date range and presence of a device (e.g. restrict kids only while parents are away)."
+msgstr ""
+
+msgid "Schedules"
+msgstr ""
+
+msgid "Add schedule"
+msgstr ""
+
+msgid "Schedule"
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "e.g. Bedtime"
+msgstr ""
+
+msgid "Now"
+msgstr ""
+
+msgid "off"
+msgstr ""
+
+msgid "restricting"
+msgstr ""
+
+msgid "waiting"
+msgstr ""
+
+msgid "Groups"
+msgstr ""
+
+msgid "Rule"
+msgstr ""
+
+msgid "No internet during this time"
+msgstr ""
+
+msgid "Internet only during this time"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "To"
+msgstr ""
+
+msgid "If \"To\" is earlier than \"From\" the window ends the next day. Equal times mean the whole day."
+msgstr ""
+
+msgid "Days"
+msgstr ""
+
+msgid "The day the window starts on. Empty means every day."
+msgstr ""
+
+msgid "every day"
+msgstr ""
+
+msgid "Valid from"
+msgstr ""
+
+msgid "Optional, YYYY-MM-DD."
+msgstr ""
+
+msgid "Valid until"
+msgstr ""
+
+msgid "Optional, YYYY-MM-DD, inclusive."
+msgstr ""
+
+msgid "Only when device"
+msgstr ""
+
+msgid "Optional: the schedule applies only while this device is at home (connected) or away."
+msgstr ""
+
+msgid "— any time —"
+msgstr ""
+
+msgid "no name"
+msgstr ""
+
+msgid "is"
+msgstr ""
+
+msgid "at home (connected)"
+msgstr ""
+
+msgid "away (not connected)"
+msgstr ""
+
+msgid "Device groups"
+msgstr ""
+
+msgid "Devices are assigned to groups on the Devices page. Deleting a group leaves its devices unassigned."
+msgstr ""
+
+msgid "Add group"
+msgstr ""
+
+msgid "Icon"
+msgstr ""
+
+msgid "An emoji shown next to the group name. Pick one or type your own."
+msgstr ""
+
+msgid "— none —"
+msgstr ""
+
+msgid "Too long"
+msgstr ""
+
+msgid "ID"
+msgstr ""
+
+msgid "Latin letters, digits and _; used in schedules."
+msgstr ""
+
+msgid "Enable"
+msgstr ""
+
+msgid "Off: internet is not restricted, devices are still discovered."
+msgstr ""
+
+msgid "Unassigned devices have no internet"
+msgstr ""
+
+msgid "Recommended. A new device, or a phone that changed its private MAC address, gets internet only after it is assigned to a group. Pausing schedules does not lift this."
+msgstr ""
+
+msgid "Networks"
+msgstr ""
+
+msgid "Local networks whose devices are controlled."
+msgstr ""
+
+msgid "Show device vendor"
+msgstr ""
+
+msgid "Looks up the vendor by MAC address in a local database."
+msgstr ""
+
+msgid "Vendor database"
+msgstr ""
+
+msgid "Update"
+msgstr ""
+
+msgid "Download"
+msgstr ""
+
+msgid "Installed: %s, %d KB."
+msgstr ""
+
+msgid "Not installed. About 450 KB of flash, downloaded from wireshark.org."
+msgstr ""
+
+msgid "Download started. Vendors appear within a minute."
+msgstr ""
+
+msgid "NetCurfew"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Grant access to NetCurfew"
+msgstr ""

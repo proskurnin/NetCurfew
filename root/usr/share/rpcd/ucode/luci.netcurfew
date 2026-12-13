@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+
+import * as core from 'netcurfew.core';
+
+function with_lock(fn) {
+	core.lock();
+	let r;
+	try { r = fn(); } catch (e) { r = { error: '' + e }; }
+	core.unlock();
+	return r;
+}
+
+function status() {
+	let cfg = core.load_config();
+	return core.status(cfg, with_lock(() => core.sync(cfg)));
+}
+
+function after_change(r) {
+	if (r?.error) return r;
+	return status();
+}
+
+return {
+	'luci.netcurfew': {
+		status: { call: () => status() },
+
+		refresh: {
+			call: () => {
+				with_lock(() => { core.scan(core.load_config()); });
+				return status();
+			}
+		},
+
+		set_device: {
+			args: { mac: '', label: '', group: '' },
+			call: (req) => {
+				let f = {};
+				for (let k in ['label', 'group'])
+					if (exists(req.args, k) && req.args[k] != null) f[k] = '' + req.args[k];
+				return after_change(with_lock(() => core.set_device(req.args.mac, f)));
+			}
+		},
+
+		del_device: {
+			args: { mac: '' },
+			call: (req) => after_change(with_lock(() => core.del_device(req.args.mac)))
+		},
+
+		pause: {
+			args: { minutes: 0 },
+			call: (req) => {
+				let m = +(req.args.minutes ?? 0);
+				if (m != m || m < 0 || m > 1440) return { error: 'minutes must be 0..1440' };
+				core.set_pause(m);
+				system(['logger', '-t', 'netcurfew', `pause ${m} min`]);
+				return status();
+			}
+		},
+
+		oui_update: {
+			call: () => {
+				system('/usr/sbin/netcurfew oui-update >/tmp/netcurfew/oui-update.log 2>&1 &');
+				return { started: true };
+			}
+		}
+	}
+};

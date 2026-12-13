@@ -1,0 +1,406 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "today %s"
+msgstr "сегодня %s"
+
+msgid "Repeater uplink"
+msgstr "Канал повторителя"
+
+msgid "Wi-Fi %s (%s GHz%s)"
+msgstr "Wi-Fi %s (%s ГГц%s)"
+
+msgid "Behind a repeater"
+msgstr "Через повторитель"
+
+msgid "Wired"
+msgstr "Кабель"
+
+msgid "Status"
+msgstr "Статус"
+
+msgid "Owner / label"
+msgstr "Чьё / подпись"
+
+msgid "Group"
+msgstr "Группа"
+
+msgid "Device name"
+msgstr "Имя устройства"
+
+msgid "MAC address"
+msgstr "MAC-адрес"
+
+msgid "Vendor"
+msgstr "Производитель"
+
+msgid "IP address"
+msgstr "IP-адрес"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "First seen"
+msgstr "Впервые"
+
+msgid "Last seen"
+msgstr "Последний раз"
+
+msgid "No internet: not assigned to a group"
+msgstr "Без интернета: устройство не в группе"
+
+msgid "No internet until %s (%s)"
+msgstr "Без интернета до %s (%s)"
+
+msgid "No internet (%s)"
+msgstr "Без интернета (%s)"
+
+msgid "Online"
+msgstr "В сети"
+
+msgid "Offline"
+msgstr "Не в сети"
+
+msgid "NetCurfew is disabled: internet is not restricted."
+msgstr "NetCurfew выключен: интернет не ограничивается."
+
+msgid "Assign devices to groups below, then turn NetCurfew on in the settings."
+msgstr "Распределите устройства по группам ниже, затем включите режим в настройках."
+
+msgid "Open settings"
+msgstr "Открыть настройки"
+
+msgid "Schedules are paused, internet is open. Time left:"
+msgstr "Расписания на паузе, интернет открыт. Осталось:"
+
+msgid "%s: no internet until %s (%s)"
+msgstr "%s: без интернета до %s (%s)"
+
+msgid "%s: no internet (%s)"
+msgstr "%s: без интернета (%s)"
+
+msgid "No schedule restricts internet right now."
+msgstr "Сейчас ни одно расписание не ограничивает интернет."
+
+msgid "%d unassigned devices have no internet. Assign them to a group in the table below."
+msgstr "Неразобранных устройств без интернета: %d. Назначьте им группу в таблице ниже."
+
+msgid "min"
+msgstr "мин"
+
+msgid "Give internet to everyone for:"
+msgstr "Дать интернет всем на:"
+
+msgid "30 min"
+msgstr "30 мин"
+
+msgid "1 hour"
+msgstr "1 час"
+
+msgid "2 hours"
+msgstr "2 часа"
+
+msgid "Enter minutes from 1 to 1440."
+msgstr "Введите число минут от 1 до 1440."
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "Cancel pause"
+msgstr "Отменить паузу"
+
+msgid "Unassigned devices stay without internet."
+msgstr "Неразобранные устройства остаются без интернета."
+
+msgid "Packets dropped: %d. Device list updated %s."
+msgstr "Отсечено пакетов: %d. Список устройств обновлён %s."
+
+msgid "Could not save: %s"
+msgstr "Не удалось сохранить: %s"
+
+msgid "— not assigned —"
+msgstr "— не разобрано —"
+
+msgid "label"
+msgstr "подпись"
+
+msgid "Forget this device"
+msgstr "Забыть устройство"
+
+msgid "Forget device %s? If it connects again it will appear as unassigned."
+msgstr "Забыть устройство %s? Если оно подключится снова, появится как неразобранное."
+
+msgid "The device hides its real MAC address (private/random address), so the vendor is unknown."
+msgstr "Устройство скрывает настоящий MAC-адрес (частный/случайный адрес), поэтому производитель неизвестен."
+
+msgid "Private MAC"
+msgstr "Частный MAC"
+
+
+msgid "No internet"
+msgstr "Без интернета"
+
+msgid "until %s"
+msgstr "до %s"
+
+
+msgid "now"
+msgstr "сейчас"
+
+msgid "Sort"
+msgstr "Сортировать"
+
+msgid "No devices match the filter."
+msgstr "Нет устройств, подходящих под фильтр."
+
+msgid "Shown %d of %d"
+msgstr "Показано %d из %d"
+
+msgid "All groups"
+msgstr "Все группы"
+
+msgid "Not assigned"
+msgstr "Не разобранные"
+
+msgid "Search: label, name, MAC, vendor, IP"
+msgstr "Поиск: подпись, имя, MAC, производитель, IP"
+
+msgid "Any status"
+msgstr "Любой статус"
+
+msgid "Add device"
+msgstr "Добавить"
+
+
+msgid "Internet access schedules for devices on the local network. Devices are found automatically; assign each one to a group, groups are restricted by schedules. Changes in the table are saved immediately."
+msgstr "Расписания доступа в интернет для устройств домашней сети. Устройства находятся автоматически: назначьте каждому группу, а группы ограничиваются расписаниями. Изменения в таблице сохраняются сразу."
+
+msgid "Devices"
+msgstr "Устройства"
+
+msgid "How to find a device: on iPhone open Settings → Wi-Fi → (i) next to the network → \"Wi-Fi Address\"; on Android Settings → Wi-Fi → network → \"MAC address\". Or turn Wi-Fi off and on and watch which row changes. \"Private MAC\" means the device hides its vendor."
+msgstr "Как найти устройство: на iPhone — Настройки → Wi-Fi → (i) у сети → «Адрес Wi-Fi»; на Android — Настройки → Wi-Fi → сеть → «MAC-адрес». Или выключите и включите Wi-Fi на устройстве и посмотрите, какая строка изменится. «Частный MAC» значит, что устройство скрывает производителя."
+
+msgid "Refresh"
+msgstr "Обновить"
+
+msgid "Add device manually:"
+msgstr "Добавить устройство вручную:"
+
+msgid "Mon"
+msgstr "пн"
+
+msgid "Tue"
+msgstr "вт"
+
+msgid "Wed"
+msgstr "ср"
+
+msgid "Thu"
+msgstr "чт"
+
+msgid "Fri"
+msgstr "пт"
+
+msgid "Sat"
+msgstr "сб"
+
+msgid "Sun"
+msgstr "вс"
+
+msgid "Use HH:MM, e.g. 21:30"
+msgstr "Формат ЧЧ:ММ, например 21:30"
+
+msgid "Use YYYY-MM-DD, e.g. 2027-06-01"
+msgstr "Формат ГГГГ-ММ-ДД, например 2027-06-01"
+
+
+msgid "A schedule restricts the selected groups. \"No internet during this time\" blocks inside the time window, \"Internet only during this time\" blocks outside it. Several schedules may apply to one group; the group has no internet if any of them restricts it. Optional conditions: date range and presence of a device (e.g. restrict kids only while parents are away)."
+msgstr "Расписание ограничивает выбранные группы. «Без интернета в это время» отключает интернет внутри интервала, «Интернет только в это время» — вне его. На одну группу может действовать несколько расписаний: интернета нет, если ограничивает хотя бы одно. Дополнительные условия: период дат и присутствие устройства (например, ограничивать детей, только когда родителей нет дома)."
+
+msgid "Schedules"
+msgstr "Расписания"
+
+msgid "Add schedule"
+msgstr "Добавить расписание"
+
+msgid "Schedule"
+msgstr "Расписание"
+
+msgid "On"
+msgstr "Вкл."
+
+msgid "Name"
+msgstr "Название"
+
+msgid "e.g. Bedtime"
+msgstr "например, Ночь"
+
+msgid "Now"
+msgstr "Сейчас"
+
+msgid "off"
+msgstr "выключено"
+
+msgid "restricting"
+msgstr "ограничивает"
+
+msgid "waiting"
+msgstr "ждёт"
+
+msgid "Groups"
+msgstr "Группы"
+
+msgid "Rule"
+msgstr "Правило"
+
+msgid "No internet during this time"
+msgstr "Без интернета в это время"
+
+msgid "Internet only during this time"
+msgstr "Интернет только в это время"
+
+msgid "From"
+msgstr "С"
+
+msgid "To"
+msgstr "До"
+
+msgid "If \"To\" is earlier than \"From\" the window ends the next day. Equal times mean the whole day."
+msgstr "Если «До» раньше «С», интервал заканчивается на следующий день. Одинаковое время — весь день."
+
+msgid "Days"
+msgstr "Дни"
+
+msgid "The day the window starts on. Empty means every day."
+msgstr "День, в который начинается интервал. Пусто — каждый день."
+
+msgid "every day"
+msgstr "каждый день"
+
+msgid "Valid from"
+msgstr "Действует с"
+
+msgid "Optional, YYYY-MM-DD."
+msgstr "Необязательно, ГГГГ-ММ-ДД."
+
+msgid "Valid until"
+msgstr "Действует по"
+
+msgid "Optional, YYYY-MM-DD, inclusive."
+msgstr "Необязательно, ГГГГ-ММ-ДД, включительно."
+
+msgid "Only when device"
+msgstr "Только когда устройство"
+
+msgid "Optional: the schedule applies only while this device is at home (connected) or away."
+msgstr "Необязательно: расписание действует, только пока это устройство дома (подключено) или не дома."
+
+msgid "— any time —"
+msgstr "— всегда —"
+
+msgid "no name"
+msgstr "без имени"
+
+msgid "is"
+msgstr "находится"
+
+msgid "at home (connected)"
+msgstr "дома (подключено)"
+
+msgid "away (not connected)"
+msgstr "не дома (не подключено)"
+
+msgid "Device groups"
+msgstr "Группы устройств"
+
+msgid "Devices are assigned to groups on the Devices page. Deleting a group leaves its devices unassigned."
+msgstr "Группы устройствам назначаются на странице «Устройства». При удалении группы её устройства станут неразобранными."
+
+msgid "Add group"
+msgstr "Добавить группу"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Latin letters, digits and _; used in schedules."
+msgstr "Латинские буквы, цифры и _; используется в расписаниях."
+
+
+msgid "Enable"
+msgstr "Включить"
+
+msgid "Off: internet is not restricted, devices are still discovered."
+msgstr "Если выключено, интернет не ограничивается, но устройства продолжают находиться."
+
+msgid "Unassigned devices have no internet"
+msgstr "Неразобранные устройства без Интернета"
+
+msgid "Recommended. A new device, or a phone that changed its private MAC address, gets internet only after it is assigned to a group. Pausing schedules does not lift this."
+msgstr "Рекомендуется. Новое устройство или телефон, сменивший частный MAC-адрес, получит интернет только после назначения группы. Пауза расписаний это не снимает."
+
+msgid "Networks"
+msgstr "Сети"
+
+msgid "Local networks whose devices are controlled."
+msgstr "Локальные сети, устройства которых контролируются."
+
+msgid "Show device vendor"
+msgstr "Показывать производителя"
+
+msgid "Looks up the vendor by MAC address in a local database."
+msgstr "Определяет производителя по MAC-адресу по локальной базе."
+
+msgid "Vendor database"
+msgstr "База производителей"
+
+msgid "Update"
+msgstr "Обновить"
+
+msgid "Download"
+msgstr "Скачать"
+
+msgid "Installed: %s, %d KB."
+msgstr "Установлена: %s, %d КБ."
+
+msgid "Not installed. About 450 KB of flash, downloaded from wireshark.org."
+msgstr "Не установлена. Около 450 КБ во флеш-памяти, загружается с wireshark.org."
+
+msgid "Download started. Vendors appear within a minute."
+msgstr "Загрузка началась. Производители появятся в течение минуты."
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Grant access to NetCurfew"
+msgstr "Доступ к NetCurfew"
+
+msgid "An emoji shown next to the group name. Pick one or type your own."
+msgstr "Эмодзи рядом с названием группы. Выберите из списка или введите свой."
+
+msgid "Filtering is disabled"
+msgstr "Фильтр выключен"
+
+msgid "Filtering is enabled"
+msgstr "Фильтр включён"
+
+msgid "Icon"
+msgstr "Иконка"
+
+msgid "Too long"
+msgstr "Слишком длинно"
+
+msgid "first %s"
+msgstr "впервые %s"
+
+msgid "name not reported"
+msgstr "имя не сообщает"
+
+msgid "unknown vendor"
+msgstr "производитель неизвестен"
+
+msgid "— none —"
+msgstr "— нет —"

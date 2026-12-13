@@ -1,0 +1,30 @@
+
+config global 'global'
+	option enabled '0'
+	option block_unassigned '1'
+	option vendor_lookup '1'
+	list interface 'lan'
+
+config group 'kids'
+	option title 'Kids'
+	option icon '🧒'
+
+config group 'adults'
+	option title 'Adults'
+	option icon '🧑'
+
+config group 'smarthome'
+	option title 'Smart home & TV'
+	option icon '🏠'
+
+config group 'network'
+	option title 'Network equipment'
+	option icon '📡'
+
+config schedule
+	option name 'Bedtime'
+	option enabled '1'
+	list group 'kids'
+	option action 'block'
+	option start '22:00'
+	option end '07:00'

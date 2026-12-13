@@ -1,0 +1,65 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+// netcurfew — per-device internet schedules for OpenWrt.
+//   netcurfew daemon          scan + apply every minute (run by procd)
+//   netcurfew tick            one scan + apply
+//   netcurfew sync            apply rules from current config
+//   netcurfew status          JSON status
+//   netcurfew pause <min>     lift schedules for N minutes (0 = cancel)
+//   netcurfew oui-update      download the MAC vendor database
+//   netcurfew stop            remove the nftables table
+'use strict';
+
+import * as core from 'netcurfew.core';
+import * as uloop from 'uloop';
+
+function tick() {
+	if (!core.lock()) return;
+	try {
+		let cfg = core.load_config();
+		core.scan(cfg);
+		core.sync(core.load_config());
+	} catch (e) {
+		warn(`netcurfew: ${e}\n${e.stacktrace?.[0]?.context ?? ''}\n`);
+	}
+	core.unlock();
+}
+
+function locked(fn) {
+	core.lock();
+	let r;
+	try { r = fn(); } catch (e) { warn(`netcurfew: ${e}\n`); }
+	core.unlock();
+	return r;
+}
+
+let cmd = ARGV[0] ?? 'status';
+
+if (cmd == 'daemon') {
+	uloop.init();
+	let timer;
+	let next = () => {
+		let t = localtime();
+		return (60 - t.sec) * 1000 + 500;
+	};
+	timer = uloop.timer(100, () => { tick(); timer.set(next()); });
+	uloop.run();
+} else if (cmd == 'tick') {
+	tick();
+} else if (cmd == 'sync') {
+	locked(() => core.sync(core.load_config()));
+} else if (cmd == 'status') {
+	let cfg = core.load_config();
+	printf('%.J\n', core.status(cfg, locked(() => core.sync(cfg))));
+} else if (cmd == 'pause') {
+	core.set_pause(+(ARGV[1] ?? 0));
+	locked(() => core.sync(core.load_config()));
+	system(`logger -t netcurfew "pause ${+(ARGV[1] ?? 0)} min"`);
+} else if (cmd == 'oui-update') {
+	printf('%J\n', core.oui_update());
+} else if (cmd == 'stop') {
+	core.remove_rules();
+} else {
+	warn('usage: netcurfew daemon|tick|sync|status|pause <min>|oui-update|stop\n');
+	exit(1);
+}
