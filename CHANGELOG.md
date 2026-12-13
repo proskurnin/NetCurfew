@@ -2,6 +2,18 @@
 
 Generated from `htdocs/luci-static/resources/netcurfew/releases.json` by `tools/release.py`.
 
+## 1.1.2 — 2026-12-13
+
+- Ready-made packages attached to every GitHub release: .apk for OpenWrt 25.12+, .ipk for 23.05 / 24.10, built with the official OpenWrt SDK (tools/build-packages.sh, GitHub Actions).
+- luci-i18n-netcurfew-ru is a separate optional package with the Russian translation.
+
+<details><summary>По-русски</summary>
+
+- К каждому релизу на GitHub прикладываются готовые пакеты: .apk для OpenWrt 25.12+, .ipk для 23.05 / 24.10, собранные официальным OpenWrt SDK (tools/build-packages.sh, GitHub Actions).
+- Русский перевод — отдельный необязательный пакет luci-i18n-netcurfew-ru.
+
+</details>
+
 ## 1.1.1 — 2026-12-13
 
 - The Turn off / Turn on buttons in the devices table show only an icon (⏻ / ▶); the action is in the tooltip.

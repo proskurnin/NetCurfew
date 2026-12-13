@@ -44,7 +44,7 @@ randomized Wi-Fi address cannot skip the rules.
   Cudy/TP-Link/Xiaomi extenders in repeater mode, are detected. Clients behind them
   are matched by IP plus the repeater's MAC, so blocking one of them does not cut
   off the whole repeater.
-- **Versioned.** The header shows *NetCurfew ● On v1.1.1*; click the version to
+- **Versioned.** The header shows *NetCurfew ● On v1.1.2*; click the version to
   read the release notes ([CHANGELOG.md](CHANGELOG.md)).
 - **English and Russian UI.**
 
@@ -79,11 +79,28 @@ To upgrade, run the same command. Your configuration is kept. To remove:
 wget -qO- https://raw.githubusercontent.com/proskurnin/NetCurfew/main/install.sh | sh -s uninstall
 ```
 
-### Building a package
+### Packages
 
-Clone the repository as `package/luci-app-netcurfew` in an OpenWrt SDK or
-buildroot that has the LuCI feed, then run `make package/luci-app-netcurfew/compile`. The build produces
-`luci-app-netcurfew` and `luci-i18n-netcurfew-ru`.
+Every [release](https://github.com/proskurnin/NetCurfew/releases) has ready-made
+packages, built with the official OpenWrt SDK. They are architecture-independent.
+
+| OpenWrt | Files | Install (after copying the files to `/tmp`) |
+|---|---|---|
+| 25.12 and newer | `*.apk` | `apk update && apk add --allow-untrusted /tmp/luci-*netcurfew*.apk` |
+| 23.05, 24.10 | `*.ipk` | `opkg update && opkg install /tmp/luci-*netcurfew*.ipk` |
+
+`luci-i18n-netcurfew-ru` (Russian translation) is optional.
+
+### Building the packages yourself
+
+```sh
+tools/build-packages.sh stable      # .apk with the SDK of the current release
+tools/build-packages.sh oldstable   # .ipk with the SDK of the previous release
+```
+
+The script downloads the x86/64 SDK, checks its checksum, fetches the base and
+LuCI feeds and runs `make package/luci-app-netcurfew/compile`. Results go to
+`dist/packages/`. The same script runs in GitHub Actions on every `v*` tag.
 
 ## Things to know
 

@@ -1,0 +1,78 @@
+# Builds the packages with the official OpenWrt SDK and attaches them to the
+# GitHub release of the tag:
+#   *.apk  — OpenWrt 25.12 and newer (SDK of the current stable release)
+#   *.ipk  — OpenWrt 23.05 / 24.10   (SDK of the previous stable release)
+# Runs on every pushed tag vX.Y.Z; can be re-run by hand for an existing tag.
+name: Release packages
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build, e.g. v1.1.2
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        openwrt: [ stable, oldstable ]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Check version
+        run: python3 tools/release.py --notes "$TAG" > /dev/null
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential gawk gettext git libncurses-dev \
+            python3 python3-setuptools rsync unzip zstd file wget curl
+
+      - name: Build with OpenWrt SDK (${{ matrix.openwrt }})
+        run: WORKDIR="$RUNNER_TEMP/sdk" tools/build-packages.sh ${{ matrix.openwrt }} "$RUNNER_TEMP/out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.openwrt }}
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/release.py --notes "$TAG" > notes.md
+          cd out && sha256sum * > SHA256SUMS && cd ..
+          ls -l out
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" out/* --title "NetCurfew ${TAG#v}" --notes-file notes.md --verify-tag
+          fi

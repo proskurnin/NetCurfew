@@ -2,6 +2,7 @@
 # Release helper.
 #   tools/release.py          check that the version is the same everywhere
 #                             and regenerate CHANGELOG.md from releases.json
+#   tools/release.py --notes vX.Y.Z   print GitHub release notes (checks the tag)
 # The single source of release notes is
 # htdocs/luci-static/resources/netcurfew/releases.json (also shown in LuCI).
 # To release: add an entry on top of releases.json, bump PKG_VERSION in the
@@ -16,6 +17,39 @@ top = rel[0]['version']
 
 if not (mk == uc == top):
     sys.exit(f'version mismatch: Makefile {mk}, core.uc {uc}, releases.json {top}')
+
+if len(sys.argv) == 3 and sys.argv[1] == '--notes':
+    tag = sys.argv[2]
+    if tag != 'v' + top:
+        sys.exit(f'tag {tag} does not match version {top}')
+    r = rel[0]
+    print('\n'.join(f'- {n}' for n in r['notes']['en']))
+    print('\n<details><summary>По-русски</summary>\n')
+    print('\n'.join(f'- {n}' for n in r['notes']['ru']))
+    print('\n</details>\n')
+    print('''## Install
+
+The packages are architecture-independent (`all`).
+
+**OpenWrt 25.12 and newer (apk):** copy both `.apk` files to `/tmp` on the router, then
+
+```sh
+apk update
+apk add --allow-untrusted /tmp/luci-app-netcurfew-*.apk /tmp/luci-i18n-netcurfew-ru-*.apk
+```
+
+**OpenWrt 23.05 / 24.10 (opkg):** copy both `.ipk` files to `/tmp`, then
+
+```sh
+opkg update
+opkg install /tmp/luci-app-netcurfew_*.ipk /tmp/luci-i18n-netcurfew-ru_*.ipk
+```
+
+The Russian package is optional. Or use the one-line installer:
+`wget -qO- https://raw.githubusercontent.com/proskurnin/NetCurfew/main/install.sh | sh`
+
+Then open LuCI → Services → NetCurfew. Filtering is off until you enable it in Settings.''')
+    sys.exit(0)
 
 out = ['# Changelog', '', 'Generated from `htdocs/luci-static/resources/netcurfew/releases.json` by `tools/release.py`.', '']
 for r in rel:

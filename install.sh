@@ -25,6 +25,16 @@ uninstall() {
 	rm -f /tmp/luci-indexcache* /tmp/luci-modulecache/* 2>/dev/null || true
 }
 
+pkg_installed() {
+	if command -v apk >/dev/null 2>&1; then apk info -e luci-app-netcurfew >/dev/null 2>&1
+	else opkg status luci-app-netcurfew 2>/dev/null | grep -q '^Status:.*installed'; fi
+}
+if pkg_installed; then
+	say "luci-app-netcurfew is installed as a package: update or remove it with apk/opkg"
+	say "(packages: https://github.com/$REPO/releases/latest)"
+	exit 1
+fi
+
 [ "$1" = "uninstall" ] && { uninstall; exit 0; }
 
 [ -f /etc/openwrt_release ] || { say "this is not OpenWrt"; exit 1; }

@@ -1,6 +1,20 @@
 {
 	"releases": [
 		{
+			"version": "1.1.2",
+			"date": "2026-12-13",
+			"notes": {
+				"en": [
+					"Ready-made packages attached to every GitHub release: .apk for OpenWrt 25.12+, .ipk for 23.05 / 24.10, built with the official OpenWrt SDK (tools/build-packages.sh, GitHub Actions).",
+					"luci-i18n-netcurfew-ru is a separate optional package with the Russian translation."
+				],
+				"ru": [
+					"К каждому релизу на GitHub прикладываются готовые пакеты: .apk для OpenWrt 25.12+, .ipk для 23.05 / 24.10, собранные официальным OpenWrt SDK (tools/build-packages.sh, GitHub Actions).",
+					"Русский перевод — отдельный необязательный пакет luci-i18n-netcurfew-ru."
+				]
+			}
+		},
+		{
 			"version": "1.1.1",
 			"date": "2026-12-13",
 			"notes": {
