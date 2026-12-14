@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NetCurfew — расписание интернета для каждого устройства на роутере OpenWrt</title>
-<meta name="description" content="NetCurfew — бесплатное приложение для OpenWrt: группы устройств, расписания доступа в интернет, неразобранные устройства без сети, пауза с обратным отсчётом. Работает с прозрачным прокси и Wi-Fi-репитерами.">
+<meta name="description" content="NetCurfew — бесплатное приложение для OpenWrt: группы устройств, расписания доступа в интернет, дневные лимиты и статистика, неразобранные устройства без сети, «дать интернет на час» одной кнопкой. Работает с прозрачным прокси и Wi-Fi-репитерами.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="NetCurfew — internet schedules for every device, right on your OpenWrt router">
-<meta property="og:description" content="Device groups, bedtime and homework schedules, unknown devices kept offline, one-click pause. Open source LuCI app.">
-<meta property="og:image" content="https://netcurfew.proskurnin.com/img/og.png?v=1.1.2">
+<meta property="og:description" content="Device groups, bedtime and homework schedules, daily time limits and statistics, unknown devices kept offline, one-click "give an hour". Open source LuCI app.">
+<meta property="og:image" content="https://netcurfew.proskurnin.com/img/og.png?v=1.3.0">
 <meta property="og:url" content="https://netcurfew.proskurnin.com/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0e22">
@@ -230,8 +230,8 @@ footer a { color: #fff; }
 			<h1>NetCurfew</h1>
 			<div class="state"><span class="dot"></span>On</div>
 			<p class="tag">
-				<span lang="ru">Расписание интернета для каждого устройства в доме. Прямо на роутере, без облаков, подписок и приложений на телефонах детей.</span>
-				<span lang="en">Internet schedules for every device at home. Right on the router: no cloud, no subscription, no apps on the kids' phones.</span>
+				<span lang="ru">Расписание и дневные лимиты интернета для каждого устройства в доме. Прямо на роутере, без облаков, подписок и приложений на телефонах детей.</span>
+				<span lang="en">Internet schedules and daily time limits for every device at home. Right on the router: no cloud, no subscription, no apps on the kids' phones.</span>
 			</p>
 			<div class="cta">
 				<a class="btn primary" href="#install"><span lang="ru">Установить за минуту</span><span lang="en">Install in a minute</span></a>
@@ -314,25 +314,29 @@ footer a { color: #fff; }
 		<div class="kicker"><span lang="ru">Так это выглядит в LuCI</span><span lang="en">What it looks like in LuCI</span></div>
 		<h2><span lang="ru">Обычная страница роутера, без отдельного приложения</span><span lang="en">A regular router page, no separate app</span></h2>
 		<p class="lead">
-			<span lang="ru">Службы → NetCurfew. Устройства находятся сами: имя, производитель, MAC, IP, Wi-Fi или кабель. Подпись и группа сохраняются сразу, без кнопки «Сохранить».</span>
-			<span lang="en">Services → NetCurfew. Devices are discovered automatically: name, vendor, MAC, IP, Wi-Fi or cable. Labels and groups are saved instantly, no Save button.</span>
+			<span lang="ru">Службы → NetCurfew. Сверху — карточка каждой группы: что с ней сейчас и до какого времени, сколько осталось от дневного лимита. Ниже — все устройства: имя, производитель, MAC, IP, Wi-Fi или кабель. Подпись и группа сохраняются сразу.</span>
+			<span lang="en">Services → NetCurfew. On top, a card per group: what is happening now and until when, how much of the daily limit is left. Below, every device: name, vendor, MAC, IP, Wi-Fi or cable. Labels and groups are saved instantly.</span>
 		</p>
 		<div class="tabs" id="shotTabs">
 			<button class="on" data-shot="devices"><span lang="ru">Устройства</span><span lang="en">Devices</span></button>
-			<button data-shot="schedules"><span lang="ru">Расписания и группы</span><span lang="en">Schedules &amp; groups</span></button>
+			<button data-shot="schedules"><span lang="ru">Расписания и лимиты</span><span lang="en">Schedules &amp; limits</span></button>
+			<button data-shot="stats"><span lang="ru">Статистика</span><span lang="en">Statistics</span></button>
 		</div>
 		<div class="frame">
 			<div class="bar"><i></i><i></i><i></i><span>192.168.1.1/cgi-bin/luci/admin/services/netcurfew</span></div>
 			<div class="viewport">
-				<img data-shot="devices" lang="ru" src="img/devices-ru.webp?v=1.1.2" alt="Вкладка «Устройства»" width="2560" height="2318">
-				<img data-shot="devices" lang="en" src="img/devices-en.webp?v=1.1.2" alt="Devices tab" width="2560" height="2282">
-				<img data-shot="schedules" lang="ru" src="img/schedules-ru.webp?v=1.1.2" alt="Вкладка «Расписания»" width="2560" height="1665" loading="lazy" hidden>
-				<img data-shot="schedules" lang="en" src="img/schedules-en.webp?v=1.1.2" alt="Schedules tab" width="2560" height="1665" loading="lazy" hidden>
+				<img data-shot="devices" lang="ru" src="img/devices-ru.webp?v=1.3.0" alt="Вкладка «Устройства»" width="2560" height="3010">
+				<img data-shot="devices" lang="en" src="img/devices-en.webp?v=1.3.0" alt="Devices tab" width="2560" height="2938">
+				<img data-shot="schedules" lang="ru" src="img/schedules-ru.webp?v=1.3.0" alt="Вкладка «Расписания»" width="2560" height="3388" loading="lazy" hidden>
+				<img data-shot="schedules" lang="en" src="img/schedules-en.webp?v=1.3.0" alt="Schedules tab" width="2560" height="3352" loading="lazy" hidden>
+				<img data-shot="stats" lang="ru" src="img/stats-ru.webp?v=1.3.0" alt="Вкладка «Статистика»" width="2560" height="2284" loading="lazy" hidden>
+				<img data-shot="stats" lang="en" src="img/stats-en.webp?v=1.3.0" alt="Statistics tab" width="2560" height="2248" loading="lazy" hidden>
 			</div>
 		</div>
 		<div class="callouts">
-			<div><b>● On · v1.1.2</b><span lang="ru">Над вкладками видно, включён ли фильтр, и версию; по клику на версию — что нового.</span><span lang="en">The header shows whether filtering is on and the version; click the version for release notes.</span></div>
-			<div><b>⏻</b><span lang="ru">Любое устройство можно отключить одной кнопкой — до тех пор, пока не включите обратно.</span><span lang="en">Cut any device off with one button, until you turn it back on.</span></div>
+			<div><b><span lang="ru">Дать интернет</span><span lang="en">Give internet</span></b><span lang="ru">Группе или устройству: на 30 минут, час, три или до конца текущего ограничения. Само закончится.</span><span lang="en">To a group or a device: for 30 min, 1 h, 3 h or until the current restriction ends. Runs out by itself.</span></div>
+			<div><b>⏻</b><span lang="ru">Отключить группу или устройство на время или пока не включите обратно.</span><span lang="en">Turn a group or a device off for a while, or until you turn it back on.</span></div>
+			<div><b><span lang="ru">+15 мин</span><span lang="en">+15 min</span></b><span lang="ru">Добавить минут к сегодняшнему лимиту — без правки настроек.</span><span lang="en">Add minutes to today's limit without touching the settings.</span></div>
 			<div><b><span lang="ru">Сортировка и фильтры</span><span lang="en">Sort &amp; filter</span></b><span lang="ru">По любой колонке, по группе, статусу и поиску.</span><span lang="en">By any column, group, status or search.</span></div>
 			<div><b><span lang="ru">Пауза с отсчётом</span><span lang="en">Pause with countdown</span></b><span lang="ru">30 мин, 1 ч, 2 ч или своё число минут.</span><span lang="en">30 min, 1 h, 2 h or any number of minutes.</span></div>
 		</div>
@@ -348,13 +352,17 @@ footer a { color: #fff; }
 			<div><b><span lang="ru">Группы с иконками</span><span lang="en">Groups with icons</span></b><span lang="ru">🧒 Дети, 🧑 Взрослые, 🏠 Умный дом, 📡 Сеть — или свои, сколько угодно.</span><span lang="en">🧒 Kids, 🧑 Adults, 🏠 Smart home, 📡 Network — or your own, as many as you like.</span></div>
 			<div><b><span lang="ru">Несколько расписаний</span><span lang="en">Several schedules</span></b><span lang="ru">«Без интернета в это время» или «интернет только в это время», дни недели, ночные окна через полночь.</span><span lang="en">"No internet during this time" or "internet only during this time", weekdays, overnight windows.</span></div>
 			<div><b><span lang="ru">Условия</span><span lang="en">Conditions</span></b><span lang="ru">Период дат (каникулы) и присутствие устройства: «пока телефона родителей нет дома».</span><span lang="en">Date range (holidays) and device presence: "while the parents' phone is away".</span></div>
-			<div><b><span lang="ru">Ручное отключение</span><span lang="en">Manual off switch</span></b><span lang="ru">Кнопка «Отключить» у каждого устройства: без интернета, пока не включите. Пауза это не снимает.</span><span lang="en">A Turn off button on every device: no internet until you turn it back on. A pause doesn't lift it.</span></div>
+			<div><b><span lang="ru">Дневные лимиты</span><span lang="en">Daily limits</span></b><span lang="ru">Например, 2 часа в будни и 3 в выходные — на каждое устройство или на всю группу вместе. Кончилось время — без интернета до полуночи.</span><span lang="en">Say 2 hours on weekdays and 3 at weekends, per device or shared by the group. Time's up: offline until midnight.</span></div>
+			<div><b><span lang="ru">Статистика</span><span lang="en">Statistics</span></b><span lang="ru">Минуты в сети по дням и часам, трафик — по группам и устройствам за две недели. Хранится только на роутере.</span><span lang="en">Minutes online by day and hour and traffic, per group and device, for two weeks. Stays on the router.</span></div>
+			<div><b><span lang="ru">Недельная сетка</span><span lang="en">Week grid</span></b><span lang="ru">Все ограничения каждой группы на неделю на одном экране. Клик по полосе открывает расписание.</span><span lang="en">Every group's restrictions for the whole week on one screen. Click a bar to edit its schedule.</span></div>
+			<div><b><span lang="ru">Решения на время</span><span lang="en">Temporary decisions</span></b><span lang="ru">«Дать интернет на час», «отключить до утра» — для группы или одного устройства. Переживают перезагрузку и заканчиваются сами.</span><span lang="en">"Give an hour", "off until morning" — for a group or a single device. They survive a reboot and run out by themselves.</span></div>
 			<div><b><span lang="ru">Неразобранные — без сети</span><span lang="en">Unassigned stay offline</span></b><span lang="ru">Новый телефон или случайный MAC не обойдут правила. Пауза это не снимает.</span><span lang="en">A new phone or a random MAC can't skip the rules. Pause doesn't lift this.</span></div>
 			<div><b><span lang="ru">Производитель по MAC</span><span lang="en">Vendor by MAC</span></b><span lang="ru">Локальная база OUI (~400 КБ), без запросов в интернет при каждом устройстве.</span><span lang="en">Local OUI database (~400 KB), no online lookups per device.</span></div>
 			<div><b><span lang="ru">Wi-Fi-репитеры</span><span lang="en">Wi-Fi repeaters</span></b><span lang="ru">Клиенты за репитером, подменяющим MAC, различаются по IP — блокировка одного не отключает всех.</span><span lang="en">Clients behind a MAC-translating repeater are told apart by IP — blocking one doesn't cut off the rest.</span></div>
 			<div><b><span lang="ru">Прозрачный прокси</span><span lang="en">Transparent proxies</span></b><span lang="ru">sing-box, Xray, Clash, v2ray — фильтр срабатывает раньше них.</span><span lang="en">sing-box, Xray, Clash, v2ray — the filter acts before them.</span></div>
+			<div><b><span lang="ru">Подписанные пакеты</span><span lang="en">Signed packages</span></b><span lang="ru">Свой репозиторий для apk и opkg: обновление — обычным apk upgrade / opkg upgrade, подпись проверяется.</span><span lang="en">Own feed for apk and opkg: update with a plain apk upgrade / opkg upgrade, signatures checked.</span></div>
 			<div><b><span lang="ru">Лёгкий</span><span lang="en">Lightweight</span></b><span lang="ru">ucode + nftables, проверка раз в минуту и при выдаче DHCP-адреса. Правила переписываются, только если что-то изменилось.</span><span lang="en">ucode + nftables, a check every minute and on DHCP events. Rules are rewritten only when something changed.</span></div>
-			<div><b><span lang="ru">Командная строка</span><span lang="en">Command line</span></b><span class="mono" style="font-size:14px">netcurfew status · pause 60 · block &lt;mac&gt; · version</span></div>
+			<div><b><span lang="ru">Командная строка</span><span lang="en">Command line</span></b><span class="mono" style="font-size:14px">netcurfew status · allow kids 60 · block &lt;mac&gt; · extra kids 15 · usage 7</span></div>
 		</div>
 	</div>
 </section>
@@ -365,16 +373,16 @@ footer a { color: #fff; }
 		<div class="kicker"><span lang="ru">Установка</span><span lang="en">Install</span></div>
 		<h2><span lang="ru">Одна команда на роутере</span><span lang="en">One command on the router</span></h2>
 		<p class="lead"><span lang="ru">Зайдите на роутер по SSH под root и выполните:</span><span lang="en">SSH into the router as root and run:</span></p>
-		<div class="term"><button class="copy" id="copy"><span lang="ru">Скопировать</span><span lang="en">Copy</span></button><span class="p">root@OpenWrt:~# </span><span id="cmd">wget -qO- https://raw.githubusercontent.com/proskurnin/NetCurfew/main/install.sh | sh</span>
-<span class="cm"><span lang="ru"># обновление — та же команда, настройки сохраняются</span><span lang="en"># upgrade — same command, settings are kept</span></span>
+		<div class="term"><button class="copy" id="copy"><span lang="ru">Скопировать</span><span lang="en">Copy</span></button><span class="p">root@OpenWrt:~# </span><span id="cmd">wget -qO- https://netcurfew.proskurnin.com/install.sh | sh</span>
+<span class="cm"><span lang="ru"># обновление: apk update &amp;&amp; apk upgrade luci-app-netcurfew luci-i18n-netcurfew-ru</span><span lang="en"># update: apk update &amp;&amp; apk upgrade luci-app-netcurfew luci-i18n-netcurfew-ru</span></span>
 <span class="cm"><span lang="ru"># удаление: … | sh -s uninstall</span><span lang="en"># remove: … | sh -s uninstall</span></span></div>
 		<div class="steps">
 			<div><b><span lang="ru">Разложите устройства</span><span lang="en">Sort the devices</span></b><span lang="ru">Службы → NetCurfew → Устройства: подпишите и назначьте группы. Дайте странице несколько минут — телефоны и ТВ появятся сами.</span><span lang="en">Services → NetCurfew → Devices: label them and pick groups. Give it a few minutes — phones and TVs show up on their own.</span></div>
 			<div><b><span lang="ru">Настройте расписания</span><span lang="en">Set schedules</span></b><span lang="ru">Поправьте пример «Ночь» или добавьте свои: уроки, выходные, каникулы.</span><span lang="en">Adjust the sample “Bedtime” or add your own: homework, weekends, holidays.</span></div>
 			<div><b><span lang="ru">Включите</span><span lang="en">Switch it on</span></b><span lang="ru">Настройки → Включить. В шапке загорится зелёное ● On.</span><span lang="en">Settings → Enable. The header turns to a green ● On.</span></div>
 		</div>
-		<p class="req"><span lang="ru">Предпочитаете пакеты? Готовые <b>.apk</b> (OpenWrt 25.12+) и <b>.ipk</b> (23.05 / 24.10) лежат на <a href="https://github.com/proskurnin/NetCurfew/releases/latest">странице релизов</a>.</span><span lang="en">Prefer packages? Ready-made <b>.apk</b> (OpenWrt 25.12+) and <b>.ipk</b> (23.05 / 24.10) are on the <a href="https://github.com/proskurnin/NetCurfew/releases/latest">releases page</a>.</span></p>
-		<p class="req"><span lang="ru">Нужен OpenWrt 23.05 или новее с firewall4 (nftables). Проверено на 25.12. Недостающие пакеты (rpcd-mod-ucode, ucode-mod-*, kmod-nft-fib) установщик поставит сам через apk или opkg.</span><span lang="en">Requires OpenWrt 23.05 or newer with firewall4 (nftables). Tested on 25.12. Missing packages (rpcd-mod-ucode, ucode-mod-*, kmod-nft-fib) are installed automatically via apk or opkg.</span></p>
+		<p class="req"><span lang="ru">Установщик подключает подписанный репозиторий пакетов NetCurfew (<a href="/feed/">netcurfew.proskurnin.com/feed</a>) и ставит пакеты <b>luci-app-netcurfew</b> и <b>luci-i18n-netcurfew-ru</b>. Другие пакеты роутера он не обновляет. На OpenWrt 23.05 / 24.10 обновление — <code>opkg update &amp;&amp; opkg upgrade luci-app-netcurfew luci-i18n-netcurfew-ru</code>. Файлы <b>.apk</b> и <b>.ipk</b> есть и на <a href="https://github.com/proskurnin/NetCurfew/releases/latest">странице релизов</a>.</span><span lang="en">The installer adds the signed NetCurfew package feed (<a href="/feed/">netcurfew.proskurnin.com/feed</a>) and installs <b>luci-app-netcurfew</b> and <b>luci-i18n-netcurfew-ru</b>. It never upgrades the router's other packages. On OpenWrt 23.05 / 24.10 update with <code>opkg update &amp;&amp; opkg upgrade luci-app-netcurfew luci-i18n-netcurfew-ru</code>. The <b>.apk</b> and <b>.ipk</b> files are also on the <a href="https://github.com/proskurnin/NetCurfew/releases/latest">releases page</a>.</span></p>
+		<p class="req"><span lang="ru">Нужен OpenWrt 23.05 или новее с firewall4 (nftables). Проверено на 25.12. Недостающие зависимости (rpcd-mod-ucode, ucode-mod-*, kmod-nft-fib) apk или opkg поставит сам.</span><span lang="en">Requires OpenWrt 23.05 or newer with firewall4 (nftables). Tested on 25.12. Missing dependencies (rpcd-mod-ucode, ucode-mod-*, kmod-nft-fib) are added by apk or opkg.</span></p>
 	</div>
 </section>
 
@@ -387,22 +395,26 @@ footer a { color: #fff; }
 			<details><summary><span lang="ru">Телефон взрослого вдруг остался без интернета</span><span lang="en">An adult's phone suddenly lost internet</span></summary>
 				<p><span lang="ru">iOS, Android и Windows умеют подставлять случайный MAC-адрес, а некоторые ещё и меняют его со временем. Новый адрес — новое, неразобранное устройство. Для таких телефонов включите «Фиксированный» частный адрес (iOS 18+) или отключите его для домашней сети. Детским устройствам это тоже стоит сделать, чтобы расписания продолжали действовать.</span><span lang="en">iOS, Android and Windows can use a random MAC address, and some rotate it. A new address is a new, unassigned device. Set the private address to “Fixed” (iOS 18+) or turn it off for your home network. Do the same on kids' devices so their schedules keep applying.</span></p></details>
 			<details><summary><span lang="ru">Ребёнок может обойти фильтр?</span><span lang="en">Can a kid get around it?</span></summary>
-				<p><span lang="ru">Сменить MAC — нет: устройство станет неразобранным и останется без сети. Остаются мобильный интернет и чужой Wi-Fi — их роутер не контролирует. Если в доме есть второй роутер или mesh в режиме роутера, его трафик тоже идёт мимо.</span><span lang="en">Changing the MAC doesn't help: the device becomes unassigned and stays offline. Mobile data and someone else's Wi-Fi remain — the router can't control those. A second router or a mesh node in router mode also bypasses it.</span></p></details>
+				<p><span lang="ru">Случайный MAC не поможет: устройство станет неразобранным и останется без сети. Скопировать MAC-адрес взрослого устройства — поможет, это предел любой фильтрации по MAC. Мобильный интернет и чужой Wi-Fi роутер не контролирует. Второй роутер или mesh в режиме роутера тоже идут мимо. И держите пароль от роутера при себе.</span><span lang="en">A random MAC doesn't help: the device becomes unassigned and stays offline. Copying an adult device's MAC does — that is the limit of any MAC-based filter. Mobile data and someone else's Wi-Fi are out of the router's reach, and so is a second router or a mesh node in router mode. Keep the router password to yourself.</span></p></details>
 			<details><summary><span lang="ru">Что с IPv6?</span><span lang="en">What about IPv6?</span></summary>
 				<p><span lang="ru">Устройства опознаются по MAC, поэтому IPv6 от подключённого напрямую устройства фильтруется так же. За репитером с подменой MAC по отдельности различим только IPv4; если заблокировано устройство за репитером, IPv6 от этого репитера блокируется целиком.</span><span lang="en">Devices are matched by MAC, so IPv6 from a directly connected device is filtered too. Behind a MAC-translating repeater only IPv4 can be told apart; when a device behind it is blocked, IPv6 from that repeater is blocked as a whole.</span></p></details>
 			<details><summary><span lang="ru">Сам роутер и DNS останутся доступны?</span><span lang="en">Will the router and DNS stay reachable?</span></summary>
 				<p><span lang="ru">Да. Фильтруется только трафик, уходящий в интернет. Страница роутера, DNS, DHCP и трафик между устройствами дома не трогаются.</span><span lang="en">Yes. Only traffic heading to the internet is filtered. The router page, DNS, DHCP and traffic between home devices are left alone.</span></p></details>
 			<details><summary><span lang="ru">Интерфейс на русском?</span><span lang="en">Which languages?</span></summary>
 				<p><span lang="ru">Да, язык берётся из браузера. Чтобы стандартные кнопки LuCI тоже были на русском, установите пакет luci-i18n-base-ru.</span><span lang="en">English and Russian; LuCI picks the language from the browser.</span></p></details>
+			<details><summary><span lang="ru">Как считается время в сети?</span><span lang="en">How is time online counted?</span></summary>
+				<p><span lang="ru">Раз в минуту NetCurfew смотрит счётчики трафика каждого устройства. Минута считается, если устройство за неё передало хотя бы 100 КБ (порог настраивается): видео или игра — да, телефон в кармане — нет. Для лимита на группу минута считается один раз, сколько бы устройств ни было в сети. Данные хранятся на роутере 14 дней.</span><span lang="en">Once a minute NetCurfew reads each device's traffic counters. A minute counts when the device moved at least 100 KB (configurable): a video or a game does, a phone in a pocket doesn't. For a group limit a minute counts once, however many devices were online. Data stays on the router for 14 days.</span></p></details>
+			<details><summary><span lang="ru">Что с ускорением пакетов (flow offloading)?</span><span lang="en">What about flow offloading?</span></summary>
+				<p><span lang="ru">Ускоренные соединения идут мимо файрвола. NetCurfew это видит, предупреждает и выключает ускорение одной кнопкой. Если оставить его включённым, при блокировке открытые соединения всё равно обрываются, но статистика и лимиты не увидят ускоренный трафик.</span><span lang="en">Offloaded connections bypass the firewall. NetCurfew detects it, warns and can turn offloading off with one click. If you keep it on, open connections are still cut when a device is blocked, but statistics and limits miss the offloaded traffic.</span></p></details>
 			<details><summary><span lang="ru">Как удалить?</span><span lang="en">How do I remove it?</span></summary>
-				<p><span lang="ru">Той же командой с аргументом: <code>wget -qO- …/install.sh | sh -s uninstall</code>. Настройки остаются в /etc/config/netcurfew* — удалите их вручную, если не нужны.</span><span lang="en">Same command with an argument: <code>wget -qO- …/install.sh | sh -s uninstall</code>. Settings stay in /etc/config/netcurfew* — delete them by hand if you don't need them.</span></p></details>
+				<p><span lang="ru">Той же командой с аргументом: <code>wget -qO- …/install.sh | sh -s uninstall</code> — уберёт пакеты и репозиторий. Настройки остаются в /etc/config/netcurfew* — удалите их вручную, если не нужны.</span><span lang="en">Same command with an argument: <code>wget -qO- …/install.sh | sh -s uninstall</code> removes the packages and the feed. Settings stay in /etc/config/netcurfew* — delete them by hand if you don't need them.</span></p></details>
 		</div>
 	</div>
 </section>
 
 <footer>
 	<div class="wrap">
-		<div>NetCurfew <a href="https://github.com/proskurnin/NetCurfew/blob/main/CHANGELOG.md">v1.1.2</a> · <a href="https://github.com/proskurnin/NetCurfew">GitHub</a> · Apache-2.0</div>
+		<div>NetCurfew <a href="https://github.com/proskurnin/NetCurfew/blob/main/CHANGELOG.md">v1.3.0</a> · <a href="https://github.com/proskurnin/NetCurfew">GitHub</a> · Apache-2.0</div>
 		<div>made with <span class="heart">♥</span> by Roman A. Proskurnin</div>
 	</div>
 </footer>
