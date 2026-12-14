@@ -20,9 +20,12 @@ import { cursor } from 'uci';
 
 // Keep in sync with PKG_VERSION in Makefile and the top entry of releases.json
 // (tools/release.py checks this).
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 
 const RUN = '/tmp/netcurfew';
+// Flash is written rarely: device history and statistics every 6 hours, on a
+// new device and when the service stops; everything else lives in RAM.
+const SAVE_EVERY = 6 * 3600;
 const STATE = '/etc/netcurfew';
 const OUI_DB = STATE + '/oui.txt.gz';
 const OVR = STATE + '/overrides.json';
@@ -116,7 +119,8 @@ export function load_config() {
 		block_unassigned: (g.block_unassigned ?? '1') == '1',
 		interfaces: length(list(g.interface)) ? list(g.interface) : ['lan'],
 		vendor_lookup: (g.vendor_lookup ?? '1') == '1',
-		stats: (g.stats ?? '1') == '1',
+		// opt-in: counters cost a lookup per packet; off with the whole service
+		stats: g.enabled == '1' && g.stats == '1',
 		activity_kb: clamp(+(g.activity_kb ?? 100), 1, 100000, 100),
 		groups: {},
 		group_order: [],
@@ -360,7 +364,7 @@ export function scan(cfg) {
 		c.commit('netcurfew_devices');
 	}
 
-	if (length(added) || now - saved > 3600) {
+	if (length(added) || now - saved >= SAVE_EVERY) {
 		writejson(STATE + '/seen.json', seen);
 		fs.writefile(RUN + '/seen.saved', '' + now);
 	}
@@ -582,8 +586,9 @@ export function offload_disable() {
 // bytes down by IPv4/IPv6 address). Once a minute the bytes since the last
 // reading are turned into "active minutes": a device is active in a minute
 // when it moved at least activity_kb. A group is active when any of its
-// devices is. /tmp/netcurfew/usage.json is copied to /etc/netcurfew once an
-// hour and when the service stops.
+// devices is. /tmp/netcurfew/usage.json is copied to /etc/netcurfew every 6
+// hours and when the service stops. All of this is off unless `stats` is set:
+// the counters cost a set lookup per packet.
 
 const USAGE_DAYS = 14;
 
@@ -601,6 +606,14 @@ function save_usage(u, persist) {
 		fs.writefile(RUN + '/usage.saved', '' + time());
 	}
 }
+
+export function persist_seen() {
+	let seen = readjson(RUN + '/seen.json', null);
+	if (seen) {
+		writejson(STATE + '/seen.json', seen);
+		fs.writefile(RUN + '/seen.saved', '' + time());
+	}
+};
 
 export function persist_usage() {
 	let u = readjson(RUN + '/usage.json', null);
@@ -683,7 +696,7 @@ export function account(cfg, ts) {
 	st.ts = ts;
 	writejson(RUN + '/acc.json', st);
 	let saved = +(trim(fs.readfile(RUN + '/usage.saved') ?? '0'));
-	save_usage(u, ts - saved >= 3600);
+	save_usage(u, ts - saved >= SAVE_EVERY);
 };
 
 export function context(ts) {
@@ -716,7 +729,7 @@ export function evaluate(cfg, live, ctx) {
 	for (let gid in cfg.group_order) {
 		let gc = cfg.groups[gid];
 		let o = ov['g:' + gid];
-		let base = n.weekend ? gc.limit_weekend : gc.limit_weekday;
+		let base = cfg.stats ? (n.weekend ? gc.limit_weekend : gc.limit_weekday) : 0;
 		let limit = null;
 		if (base > 0) {
 			let extra = ov['b:' + gid]?.minutes ?? 0;
@@ -807,29 +820,42 @@ function elems(l) {
 }
 
 // Builds the whole `inet netcurfew` table. Pure: no files, no commands.
+//
+// Kept as light as possible, because every rule runs for every packet:
+//  - no table at all when there is nothing to do (filtering off, statistics off);
+//  - only traffic entering from the LAN jumps into the rules (one interface
+//    compare for everything else, downloads included);
+//  - an allowed device costs one set lookup (`@block`, a miss) plus cheap
+//    compares; rules for repeaters, IPv6 and new devices exist only when needed;
+//  - new, still unknown devices are caught on their first packet (`ct state
+//    new`), so established traffic is never checked against the known list;
+//  - byte counters only when statistics / daily limits are switched on.
+// The hook runs after conntrack and before the mangle/tproxy hooks of
+// transparent proxies (priority mangle - 10).
 export function build_nft(cfg, ev, live, ifaces) {
 	let relay = {};
 	for (let mac in keys(live.devices))
 		if (live.devices[mac].relay) relay[mac] = true;
 
-	let allowmac = {}, allow4 = {}, blockmac = {}, block4 = {}, blocked = {};
+	let active = cfg.enabled && length(ifaces);
+	let block = {}, block4 = {}, known = {}, known4 = {}, blocked = {};
 	let relay_blocked = false;
-	for (let mac in keys(ev.devices)) {
-		let l = live.devices[mac] ?? {};
-		let l2 = l.via || mac;
-		if (ev.devices[mac].state == 'allowed') {
-			if (!relay[mac]) allowmac[mac] = true;
-			if (l.ip) allow4[l.ip + ' . ' + l2] = true;
-		} else {
+	if (active) {
+		for (let mac in keys(relay)) known[mac] = true;
+		for (let mac in keys(ev.devices)) {
+			let l = live.devices[mac] ?? {};
+			if (!relay[mac]) known[mac] = true;
+			if (l.via && l.ip) known4[l.ip + ' . ' + l.via] = true;
+			if (ev.devices[mac].state != 'blocked') continue;
 			blocked[mac] = true;
-			if (!relay[mac]) blockmac[mac] = true;
-			if (l.ip) block4[l.ip + ' . ' + l2] = true;
+			if (!relay[mac]) block[mac] = true;
+			if (l.via && l.ip) block4[l.ip + ' . ' + l.via] = true;
 			if (l.via) relay_blocked = true;
 		}
 	}
 
-	// traffic counters for statistics and daily limits
-	let stats = cfg.stats && length(ifaces);
+	// traffic counters for statistics and daily limits (opt-in)
+	let stats = cfg.enabled && cfg.stats && length(ifaces);
 	let up = {}, up4 = {}, dn4 = {}, dn6 = {}, cntmap = {};
 	let by_addr = (set, key, mac, online) => {
 		let k = set + '|' + key;
@@ -853,44 +879,50 @@ export function build_nft(cfg, ev, live, ifaces) {
 		}
 	}
 
-	let rules = '';
-	let active = cfg.enabled && length(ifaces);
-	if (active) {
-		if (cfg.block_unassigned)
-			rules = '\t\tether saddr @allowmac return\n\t\tip saddr . ether saddr @allow4 return\n\t\tcounter drop\n';
-		else
-			rules = '\t\tether saddr @blockmac counter drop\n\t\tip saddr . ether saddr @block4 counter drop\n' +
-				(relay_blocked ? '\t\tmeta nfproto ipv6 ether saddr @relay counter drop\n' : '');
+	let lan = '';
+	if (length(block)) lan += '\t\tether saddr @block fib daddr type unicast counter drop\n';
+	if (length(block4)) lan += '\t\tip saddr . ether saddr @block4 fib daddr type unicast counter drop\n';
+	if (relay_blocked) lan += '\t\tmeta nfproto ipv6 ether saddr @relay fib daddr type unicast counter drop\n';
+	if (active && cfg.block_unassigned) {
+		lan += '\t\tct state new ether saddr != @known fib daddr type unicast counter drop\n';
+		if (length(relay))
+			lan += '\t\tct state new ether saddr @relay ip saddr . ether saddr != @known4 fib daddr type unicast counter drop\n';
 	}
+	if (stats && length(up)) lan += '\t\tether saddr @cnt_up\n';
+	if (stats && length(up4)) lan += '\t\tip saddr . ether saddr @cnt_up4\n';
+	let down = '';
+	if (stats && length(dn4)) down += '\t\tip daddr @cnt_dn4\n';
+	if (stats && length(dn6)) down += '\t\tip6 daddr @cnt_dn6\n';
 
-	let iif = length(ifaces) ? '{ ' + join(', ', map(ifaces, i => '"' + i + '"')) + ' }' : '{ "lo" }';
+	if (!length(lan) && !length(down))
+		return { text: '', blocked, cntmap };
+
+	let iif = length(ifaces) == 1 ? '"' + ifaces[0] + '"' : '{ ' + join(', ', map(ifaces, i => '"' + i + '"')) + ' }';
+	let set = (name, type, l, extra) => length(l) ? `\tset ${name} { type ${type};${extra ?? ''}${elems(sort(l))} }\n` : '';
 	let text = 'table inet netcurfew\ndelete table inet netcurfew\n' +
 		'table inet netcurfew {\n' +
-		'\tset allowmac { type ether_addr;' + elems(sort(keys(allowmac))) + ' }\n' +
-		'\tset allow4 { type ipv4_addr . ether_addr;' + elems(sort(keys(allow4))) + ' }\n' +
-		'\tset blockmac { type ether_addr;' + elems(sort(keys(blockmac))) + ' }\n' +
-		'\tset block4 { type ipv4_addr . ether_addr;' + elems(sort(keys(block4))) + ' }\n' +
-		'\tset relay { type ether_addr;' + elems(sort(keys(relay))) + ' }\n' +
-		'\tset cnt_up { type ether_addr; counter;' + elems(sort(keys(up))) + ' }\n' +
-		'\tset cnt_up4 { type ipv4_addr . ether_addr; counter;' + elems(sort(keys(up4))) + ' }\n' +
-		'\tset cnt_dn4 { type ipv4_addr; counter;' + elems(sort(keys(dn4))) + ' }\n' +
-		'\tset cnt_dn6 { type ipv6_addr; counter;' + elems(sort(keys(dn6))) + ' }\n' +
-		'\tchain prerouting {\n\t\ttype filter hook prerouting priority raw - 10; policy accept;\n' +
-		(active || stats ? `\t\tiifname ${iif} fib daddr type unicast jump lan_out\n` : '') +
-		'\t}\n' +
-		'\tchain lan_out {\n' +
-		(active ? '\t\tjump check\n' : '') +
-		(stats ? '\t\tether saddr @cnt_up\n\t\tip saddr . ether saddr @cnt_up4\n' : '') +
-		'\t}\n' +
-		'\tchain check {\n' + rules + '\t}\n' +
-		(stats ? '\tchain postrouting {\n\t\ttype filter hook postrouting priority 300; policy accept;\n' +
-			`\t\toifname ${iif} ip daddr @cnt_dn4\n\t\toifname ${iif} ip6 daddr @cnt_dn6\n\t}\n` : '') +
+		set('block', 'ether_addr', keys(block)) +
+		set('block4', 'ipv4_addr . ether_addr', keys(block4)) +
+		(relay_blocked || (active && cfg.block_unassigned && length(relay)) ? set('relay', 'ether_addr', keys(relay)) : '') +
+		(active && cfg.block_unassigned ? '\tset known { type ether_addr;' + elems(sort(keys(known))) + ' }\n' : '') +
+		(active && cfg.block_unassigned && length(relay) ? '\tset known4 { type ipv4_addr . ether_addr;' + elems(sort(keys(known4))) + ' }\n' : '') +
+		(stats ? set('cnt_up', 'ether_addr', keys(up), ' counter;') + set('cnt_up4', 'ipv4_addr . ether_addr', keys(up4), ' counter;') +
+			set('cnt_dn4', 'ipv4_addr', keys(dn4), ' counter;') + set('cnt_dn6', 'ipv6_addr', keys(dn6), ' counter;') : '') +
+		(length(lan) ? '\tchain prerouting {\n\t\ttype filter hook prerouting priority mangle - 10; policy accept;\n' +
+			`\t\tiifname ${iif} jump lan\n\t}\n` +
+			'\tchain lan {\n' + lan + '\t}\n' : '') +
+		(length(down) ? '\tchain postrouting {\n\t\ttype filter hook postrouting priority 300; policy accept;\n' +
+			`\t\toifname ${iif} jump lan_down\n\t}\n` +
+			'\tchain lan_down {\n' + down + '\t}\n' : '') +
 		'}\n';
 
 	return { text, blocked: active ? blocked : {}, cntmap };
 };
 
-export function sync(cfg, ctx) {
+// Applies the rules. Cheap when nothing changed: the new text is compared with
+// the last applied one and `nft` runs only on a difference. With `verify` the
+// presence of the table is checked too (someone may have flushed the ruleset).
+export function sync(cfg, ctx, verify) {
 	ensure_dirs();
 	ctx ??= context();
 	let live = readjson(RUN + '/live.json', { ts: 0, ifaces: [], devices: {} });
@@ -898,11 +930,18 @@ export function sync(cfg, ctx) {
 	let ifaces = length(live.ifaces) ? live.ifaces : resolve_ifaces(cfg.interfaces);
 	let b = build_nft(cfg, ev, live, ifaces);
 
-	let prev = fs.readfile(RUN + '/rules.nft');
-	let present = system('nft list table inet netcurfew >/dev/null 2>&1') == 0;
+	let prev = fs.readfile(RUN + '/rules.nft') ?? '';
+	let counting = index(prev, ' counter;') >= 0;
 	let ok = true;
-	if (prev != b.text || !present) {
-		if (present) harvest(true);   // keep the bytes counted by the table being replaced
+	if (b.text == '') {
+		if (prev != '' || verify) {
+			if (counting) harvest(true);
+			system('nft delete table inet netcurfew >/dev/null 2>&1');
+			fs.unlink(RUN + '/rules.nft');
+			fs.unlink(RUN + '/cntmap.json');
+		}
+	} else if (prev != b.text || (verify && system('nft list table inet netcurfew >/dev/null 2>&1') != 0)) {
+		if (counting) harvest(true);   // keep the bytes counted by the table being replaced
 		fs.writefile(RUN + '/rules.nft.new', b.text);
 		if (system(`nft -f ${RUN}/rules.nft.new 2>${RUN}/nft.err`) == 0) {
 			fs.rename(RUN + '/rules.nft.new', RUN + '/rules.nft');
@@ -926,9 +965,25 @@ export function sync(cfg, ctx) {
 	return { ok, ev, live, ctx };
 };
 
+// How often the daemon looks for devices, in seconds.
+export function scan_every(cfg) {
+	if (cfg.stats) return 60;
+	for (let s in cfg.schedules)
+		if (s.enabled && s.presence_device) return 60;
+	return 600;
+};
+
+// Decisions for the status page without touching the rules.
+export function peek(cfg, ctx) {
+	ctx ??= context();
+	let live = readjson(RUN + '/live.json', { ts: 0, ifaces: [], devices: {} });
+	return { ok: true, ev: evaluate(cfg, live, ctx), live, ctx };
+};
+
 export function remove_rules() {
-	if (fs.access(RUN + '/rules.nft')) harvest(true);
+	if (index(fs.readfile(RUN + '/rules.nft') ?? '', ' counter;') >= 0) harvest(true);
 	persist_usage();
+	persist_seen();
 	system('nft delete table inet netcurfew >/dev/null 2>&1');
 	fs.unlink(RUN + '/rules.nft');
 	fs.unlink(RUN + '/blocked.json');
@@ -936,7 +991,8 @@ export function remove_rules() {
 
 function dropped() {
 	let n = 0;
-	for (let m in match(sh('nft list chain inet netcurfew check 2>/dev/null'), /packets ([0-9]+)/g) ?? [])
+	if (!fs.access(RUN + '/rules.nft')) return 0;
+	for (let m in match(sh('nft list chain inet netcurfew lan 2>/dev/null'), /packets ([0-9]+)/g) ?? [])
 		n += +m[1];
 	return n;
 }

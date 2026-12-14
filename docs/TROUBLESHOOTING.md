@@ -9,6 +9,9 @@ logread -e netcurfew | tail -50
 nft list table inet netcurfew  # the rules that are loaded right now
 ```
 
+No table is normal when nothing is restricted right now and statistics are off:
+NetCurfew then has no rules at all.
+
 `status` shows for every device whether it is `blocked`, the `reason`
 (`schedule`, `limit`, `group`, `manual`, `unassigned`…) and `until_ts`. If
 the status is right but the device behaves differently, the problem is in the
@@ -24,12 +27,13 @@ packet path (see below). If the status is wrong, check the configuration.
   ones it watches are listed in `/tmp/netcurfew/live.json` → `ifaces`).
 - **Flow offloading.** With software or hardware offloading on, connections
   that were open before the block may continue for a while. NetCurfew reloads
-  the firewall when a device loses access; if that is not enough, turn
-  offloading off (Settings or *Network → Firewall*).
+  the firewall once when a device loses access, which cuts them. Check
+  `logread -e netcurfew` for "firewall reloaded". Turning offloading off is not
+  needed.
 - **Another MAC address.** The device may have rotated its private Wi-Fi
   address. Look for a new unassigned entry with the same hostname.
 - **A hook earlier than NetCurfew.** NetCurfew drops at prerouting priority
-  `raw - 10`. Packets that are forwarded before that — by a `netdev` ingress
+  `mangle - 10` (-160). Packets that are forwarded before that — by a `netdev` ingress
   hook, a bridge-level (`bridge` family) rule or hardware switch offloading —
   never reach it. `nft list hooks` shows what runs where.
 - **IPv6 behind a repeater.** Behind a MAC-translating repeater only IPv4 is
@@ -60,8 +64,10 @@ service (`/etc/init.d/netcurfew disable`) keeps it off after a reboot.
 
 ## Statistics are empty or too low
 
-- *Settings → Statistics* must be on (`uci get netcurfew.global.stats`).
-- Statistics start counting after the upgrade to 1.3; there is no history
+- Statistics are optional and off by default since 1.4: *Settings → Statistics
+  and daily limits* (`uci get netcurfew.global.stats` must be `1`). They cost a
+  little speed, so turn them on only if you need history or daily limits.
+- Statistics start counting when they are turned on; there is no history
   before that.
 - A minute counts only when the device moved at least *Activity threshold* KB
   (default 100). An idle phone stays below it on purpose.

@@ -145,24 +145,6 @@ msgstr "Расписания на паузе до %s"
 msgid "Used today %s of %s."
 msgstr "Сегодня использовано %s из %s."
 
-msgid "Hardware flow offloading is on."
-msgstr "Включено аппаратное ускорение пакетов (flow offloading)."
-
-msgid "Software flow offloading is on."
-msgstr "Включено программное ускорение пакетов (flow offloading)."
-
-msgid "Accelerated connections bypass the firewall, NetCurfew included. Each time a device loses access NetCurfew reloads the firewall so its open connections are cut too. For exact results turn offloading off; on most home connections the difference in speed is not noticeable."
-msgstr "Ускоренные соединения идут в обход межсетевого экрана, а значит, и NetCurfew. Каждый раз, когда устройство лишается доступа, NetCurfew перезагружает межсетевой экран, чтобы оборвать и уже открытые соединения. Для точной работы ускорение лучше выключить: на большинстве домашних подключений разницы в скорости не заметно."
-
-msgid "Statistics and daily limits miss accelerated traffic too."
-msgstr "Статистика и дневные лимиты ускоренный трафик тоже не видят."
-
-msgid "Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay."
-msgstr "Выключить ускорение пакетов в настройках межсетевого экрана? Межсетевой экран перезагрузится, открытые соединения сохранятся."
-
-msgid "Turn offloading off"
-msgstr "Выключить ускорение"
-
 msgid "NetCurfew is disabled: internet is not restricted."
 msgstr "NetCurfew выключен: интернет не ограничивается."
 
@@ -613,9 +595,6 @@ msgstr "Локальные сети, устройства которых кон�
 msgid "Statistics and daily limits"
 msgstr "Статистика и дневные лимиты"
 
-msgid "Counts how long and how much each device uses the internet. Needed for daily limits. Kept for 14 days, saved to flash once an hour."
-msgstr "Считает, сколько времени и трафика каждое устройство проводит в интернете. Нужно для дневных лимитов. Хранится 14 дней, сохраняется во флеш-память раз в час."
-
 msgid "Activity threshold, KB per minute"
 msgstr "Порог активности, КБ в минуту"
 
@@ -649,14 +628,8 @@ msgstr "Загрузка началась. Производители появя
 msgid "Flow offloading"
 msgstr "Ускорение пакетов"
 
-msgid "Accelerated connections bypass the firewall, NetCurfew included. NetCurfew reloads the firewall each time a device loses access, so its open connections are cut too."
-msgstr "Ускоренные соединения идут в обход межсетевого экрана, а значит, и NetCurfew. Каждый раз, когда устройство лишается доступа, NetCurfew перезагружает межсетевой экран, чтобы оборвать и уже открытые соединения."
-
 msgid "Last reload: %s."
 msgstr "Последняя перезагрузка: %s."
-
-msgid "Off: NetCurfew sees every connection."
-msgstr "Выключено: NetCurfew видит все соединения."
 
 msgid "of %s"
 msgstr "из %s"
@@ -688,9 +661,6 @@ msgstr "Трафик за %d дн."
 msgid "No data yet: statistics appear a few minutes after the devices use the internet."
 msgstr "Данных пока нет: статистика появится через несколько минут после того, как устройства воспользуются интернетом."
 
-msgid "Statistics are turned off."
-msgstr "Статистика выключена."
-
 msgid "A minute counts as internet use when a device sent and received at least %d KB in it; a group is active when any of its devices is. Traffic is counted on the router: up by device MAC, down by its IPv4 and IPv6 addresses."
 msgstr "Минута считается временем в интернете, если устройство передало и получило за неё не меньше %d КБ; группа активна, когда активно любое её устройство. Трафик считается на роутере: исходящий — по MAC-адресу устройства, входящий — по его адресам IPv4 и IPv6."
 
@@ -714,3 +684,25 @@ msgstr "Настройки"
 
 msgid "Grant access to NetCurfew"
 msgstr "Доступ к NetCurfew"
+
+
+msgid "Optional, off by default. Counts how long and how much each device uses the internet; needed for daily limits and the Statistics page. Costs some router speed: every packet of your devices passes a traffic counter. Kept for 14 days, saved to flash every 6 hours."
+msgstr "Необязательно, по умолчанию выключено. Считает, сколько времени и трафика каждое устройство тратит в интернете; нужно для дневных лимитов и страницы «Статистика». Немного снижает скорость роутера: каждый пакет ваших устройств проходит через счётчик. Хранится 14 дней, на флеш сохраняется раз в 6 часов."
+
+msgid "Hardware offloading is on."
+msgstr "Аппаратное ускорение включено."
+
+msgid "Software offloading is on."
+msgstr "Программное ускорение включено."
+
+msgid "Keep it on: it saves router CPU and speed. When a device loses access NetCurfew reloads the firewall once, so its open connections are cut too."
+msgstr "Оставьте включённым: оно бережёт процессор и скорость роутера. Когда устройство теряет доступ, NetCurfew один раз перезагружает файрвол, чтобы оборвать и его открытые соединения."
+
+msgid "Statistics and daily limits do not see accelerated traffic and count less."
+msgstr "Статистика и дневные лимиты не видят ускоренный трафик и считают меньше."
+
+msgid "Off."
+msgstr "Выключено."
+
+msgid "Statistics are off. They are optional: counting traffic costs some router speed. Turn them on if you need usage history or daily limits."
+msgstr "Статистика выключена. Она необязательна: подсчёт трафика немного снижает скорость роутера. Включите её, если нужны история использования или дневные лимиты."

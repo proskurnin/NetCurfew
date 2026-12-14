@@ -151,7 +151,17 @@ check_not "unassigned: offline" online
 uci set netcurfew.global.block_unassigned='0'; uci commit netcurfew
 netcurfew sync
 check "unassigned allowed when the option is off: online" online
+check_not "nothing to restrict: no table at all" nft list table inet netcurfew
 uci set netcurfew_devices.d020000000002.group='kids'; uci set netcurfew.global.block_unassigned='1'
+uci set netcurfew.@schedule[0].enabled='0'; uci commit
+netcurfew sync
+check "known device, nothing blocked: online" online
+# a device the router has never seen is stopped on its first connection,
+# before any scan: here the client just changes its MAC address
+ip netns exec cli ip link set c0 address 02:00:00:00:00:99
+check_not "brand new device: offline before the scan" online
+ip netns exec cli ip link set c0 address $MAC
+check "known again: online" online
 uci set netcurfew.@schedule[0].enabled='1'; uci commit
 
 # --- errors are reported
@@ -171,6 +181,9 @@ check "rpc legacy set_device off" test "$(rpc set_device "{ mac: '$MAC', blocked
 
 # --- traffic statistics and daily limits
 uci set netcurfew.@schedule[0].enabled='0'; uci set netcurfew.global.activity_kb='1'; uci commit netcurfew
+netcurfew sync
+check_not "statistics off by default: no counters" sh -c "nft list table inet netcurfew | grep -q cnt_"
+uci set netcurfew.global.stats='1'; uci commit netcurfew
 netcurfew sync
 check "counter sets present" sh -c "nft list set inet netcurfew cnt_up | grep -q '$MAC'"
 check "download counter by IP" sh -c "nft list set inet netcurfew cnt_dn4 | grep -q '10.77.0.2'"
@@ -233,12 +246,17 @@ check "daemon runs" kill -0 $dpid
 check "daemon scanned" test -s /tmp/netcurfew/live.json
 kill $dpid 2>/dev/null; wait $dpid 2>/dev/null
 live
+check_not "daemon exit removes the table" nft list table inet netcurfew
+netcurfew sync
 
 # --- disable and stop
 uci set netcurfew.@schedule[0].enabled='1'; uci set netcurfew.global.enabled='0'; uci commit netcurfew
+st > /dev/null
+check "status only reads: rules untouched" nft list table inet netcurfew
 netcurfew sync
 check "disabled: online" online
-check_not "disabled: no jump" sh -c "nft list chain inet netcurfew prerouting | grep -q 'jump check'"
+check_not "disabled: no table at all (no counting either)" nft list table inet netcurfew
+check "disabled: usage kept" grep -q "$MAC" /tmp/netcurfew/usage.json
 netcurfew stop
 check_not "stop removes the table" nft list table inet netcurfew
 check "stop saves usage to flash" grep -q "$MAC" /etc/netcurfew/usage.json

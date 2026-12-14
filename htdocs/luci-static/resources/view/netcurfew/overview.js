@@ -15,7 +15,6 @@ const callSetDevice = rpc.declare({ object: 'luci.netcurfew', method: 'set_devic
 const callDelDevice = rpc.declare({ object: 'luci.netcurfew', method: 'del_device', params: ['mac'], expect: { '': {} } });
 const callPause = rpc.declare({ object: 'luci.netcurfew', method: 'pause', params: ['minutes'], expect: { '': {} } });
 const callOverride = rpc.declare({ object: 'luci.netcurfew', method: 'override', params: ['target', 'id', 'action', 'minutes'], expect: { '': {} } });
-const callOffloadDisable = rpc.declare({ object: 'luci.netcurfew', method: 'offload_disable', expect: { '': {} } });
 
 const MAC_RE = /^[0-9a-f]{2}([:-][0-9a-f]{2}){5}$/i;
 
@@ -110,23 +109,6 @@ function statusText(d) {
 	return on;
 }
 
-function offloadWarning() {
-	const off = st.offload || {};
-	if (!st.enabled || !off.sw) return '';
-	return E('div', { class: 'alert-message warning', style: 'margin:8px 0 4px' }, [
-		E('strong', {}, T(off.hw ? _('Hardware flow offloading is on.') : _('Software flow offloading is on.'))), ' ',
-		_('Accelerated connections bypass the firewall, NetCurfew included. Each time a device loses access NetCurfew reloads the firewall so its open connections are cut too. For exact results turn offloading off; on most home connections the difference in speed is not noticeable.'),
-		' ' + _('Statistics and daily limits miss accelerated traffic too.'),
-		' ',
-		E('button', { class: 'cbi-button cbi-button-action', style: 'margin-left:6px', click: ev => {
-			if (!confirm(_('Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay.')))
-				return;
-			ev.currentTarget.disabled = true;
-			callOffloadDisable().then(r => update(r, true));
-		} }, T(_('Turn offloading off')))
-	]);
-}
-
 function renderBanner() {
 	const box = document.getElementById('netcurfew-banner');
 	if (!box) return;
@@ -182,7 +164,7 @@ function renderBanner() {
 		_('Packets dropped: %d. Device list updated %s.').format(st.dropped || 0, fmtTime(st.scanned))));
 
 	box.style.borderLeft = '4px solid ' + color;
-	box.replaceChildren(...lines, offloadWarning(), controls, foot);
+	box.replaceChildren(...lines, controls, foot);
 }
 
 // ------------------------------------------------------------------ actions

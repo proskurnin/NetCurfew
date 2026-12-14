@@ -61,7 +61,8 @@ function weekGrid(openModal) {
 	groups.forEach(g => {
 		const gid = g['.name'];
 		const mine = scheds.filter(s => L.toArray(s.group).includes(gid));
-		const lw = +g.limit_weekday || 0, le = +g.limit_weekend || 0;
+		const stats = uci.get('netcurfew', 'global', 'stats') == '1';
+		const lw = stats ? +g.limit_weekday || 0 : 0, le = stats ? +g.limit_weekend || 0 : 0;
 		if (!mine.length && !lw && !le) return;
 
 		const limits = [];
@@ -274,31 +275,34 @@ return view.extend({
 		o.textvalue = sid => [ E('code', {}, [ sid ]) ];
 		o.rmempty = false;
 
-		o = s.option(form.DummyValue, '_limit', _('Daily limit'));
-		o.modalonly = false;
-		o.textvalue = sid => {
-			const w = +uci.get('netcurfew', sid, 'limit_weekday') || 0, e = +uci.get('netcurfew', sid, 'limit_weekend') || 0;
-			if (!w && !e) return [ '—' ];
-			return [ '%s / %s'.format(w ? dur(w) : '∞', e ? dur(e) : '∞') ];
-		};
+		// Daily limits need the optional statistics (Settings): hidden without them.
+		if (uci.get('netcurfew', 'global', 'stats') == '1') {
+			o = s.option(form.DummyValue, '_limit', _('Daily limit'));
+			o.modalonly = false;
+			o.textvalue = sid => {
+				const w = +uci.get('netcurfew', sid, 'limit_weekday') || 0, e = +uci.get('netcurfew', sid, 'limit_weekend') || 0;
+				if (!w && !e) return [ '—' ];
+				return [ '%s / %s'.format(w ? dur(w) : '∞', e ? dur(e) : '∞') ];
+			};
 
-		o = s.option(form.Value, 'limit_weekday', _('Daily limit Mon–Fri, minutes'),
-			_('How long the internet may be used per day. A minute counts when a device really uses the internet (see the activity threshold in Settings). Empty: no limit.'));
-		o.modalonly = true;
-		o.placeholder = _('no limit');
-		o.validate = minutesOrEmpty;
+			o = s.option(form.Value, 'limit_weekday', _('Daily limit Mon–Fri, minutes'),
+				_('How long the internet may be used per day. A minute counts when a device really uses the internet (see the activity threshold in Settings). Empty: no limit.'));
+			o.modalonly = true;
+			o.placeholder = _('no limit');
+			o.validate = minutesOrEmpty;
 
-		o = s.option(form.Value, 'limit_weekend', _('Daily limit Sat–Sun, minutes'));
-		o.modalonly = true;
-		o.placeholder = _('no limit');
-		o.validate = minutesOrEmpty;
+			o = s.option(form.Value, 'limit_weekend', _('Daily limit Sat–Sun, minutes'));
+			o.modalonly = true;
+			o.placeholder = _('no limit');
+			o.validate = minutesOrEmpty;
 
-		o = s.option(form.ListValue, 'limit_per', _('The limit applies to'),
-			_('"Each device": every device of the group has its own daily time. "The whole group": all devices share it — make a group per child for one budget per child.'));
-		o.modalonly = true;
-		o.value('device', _('each device'));
-		o.value('group', _('the whole group'));
-		o.default = 'device';
+			o = s.option(form.ListValue, 'limit_per', _('The limit applies to'),
+				_('"Each device": every device of the group has its own daily time. "The whole group": all devices share it — make a group per child for one budget per child.'));
+			o.modalonly = true;
+			o.value('device', _('each device'));
+			o.value('group', _('the whole group'));
+			o.default = 'device';
+		}
 
 		o = s.option(form.DummyValue, '_count', _('Devices'));
 		o.modalonly = false;

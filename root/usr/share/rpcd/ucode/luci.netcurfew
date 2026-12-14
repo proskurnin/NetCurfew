@@ -11,14 +11,21 @@ function with_lock(fn) {
 	return r;
 }
 
+// Read-only: the page polls this, it must not rebuild rules or run nft.
 function status() {
+	let cfg = core.load_config();
+	return core.status(cfg, core.peek(cfg));
+}
+
+// After a change: apply the rules, then report.
+function applied() {
 	let cfg = core.load_config();
 	return core.status(cfg, with_lock(() => core.sync(cfg)));
 }
 
 function after_change(r) {
 	if (r?.error) return r;
-	return status();
+	return applied();
 }
 
 return {
@@ -30,7 +37,7 @@ return {
 		refresh: {
 			call: () => {
 				with_lock(() => { core.scan(core.load_config()); });
-				return status();
+				return applied();
 			}
 		},
 
@@ -58,7 +65,7 @@ return {
 				if (m != m || m < 0 || m > 1440) return { error: 'minutes must be 0..1440' };
 				core.set_pause(m);
 				system(['logger', '-t', 'netcurfew', `pause ${m} min`]);
-				return status();
+				return applied();
 			}
 		},
 

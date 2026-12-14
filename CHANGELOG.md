@@ -2,6 +2,30 @@
 
 Generated from `htdocs/luci-static/resources/netcurfew/releases.json` by `tools/release.py`.
 
+## 1.4.0 — 2026-12-14
+
+- Light on the router. When nothing is restricted there are no firewall rules at all. When something is, a device with internet costs one set lookup per packet: the forwarding speed stays as without NetCurfew.
+- Statistics and daily limits are now optional and off by default (Settings → Statistics and daily limits). Counting traffic costs a little speed, so turn them on only if you need them. After the upgrade they are off unless they were set on explicitly.
+- The minute check runs in memory and starts no processes. nft runs only when the rules change. Devices are looked up every 10 minutes and on every DHCP lease (every minute with statistics or a presence condition).
+- A device the router has never seen is stopped on its first connection, before any scan.
+- Flash is written every 6 hours at most (was hourly), plus when a new device appears and on stop.
+- Open LuCI pages only read the state. They no longer rebuild the rules every few seconds.
+- Flow offloading: no more warning or "turn it off" button. Keep it on, it saves CPU and speed; NetCurfew still cuts the open connections of a device that loses access.
+- The rules moved to prerouting priority mangle - 10: after connection tracking, still before tproxy and redirect.
+
+<details><summary>По-русски</summary>
+
+- Лёгкий для роутера. Когда ничего не ограничено, правил в файрволе нет совсем. Когда ограничено, устройство с интернетом стоит одной проверки по таблице на пакет: скорость такая же, как без NetCurfew.
+- Статистика и дневные лимиты теперь необязательны и по умолчанию выключены (Настройки → «Статистика и дневные лимиты»). Подсчёт трафика немного снижает скорость, включайте, только если нужно. После обновления они выключены, если не были включены явно.
+- Ежеминутная проверка идёт в памяти и не запускает программ. nft вызывается, только когда правила меняются. Устройства ищутся раз в 10 минут и при каждой выдаче DHCP-адреса (каждую минуту — при включённой статистике или условии присутствия).
+- Устройство, которое роутер ещё ни разу не видел, останавливается на первом же соединении, до любого поиска.
+- Флеш пишется не чаще раза в 6 часов (было раз в час), плюс при появлении нового устройства и при остановке.
+- Открытые страницы LuCI только читают состояние и больше не пересобирают правила каждые несколько секунд.
+- Ускорение пакетов (flow offloading): убраны предупреждение и кнопка «выключить». Оставляйте его включённым, оно бережёт процессор и скорость; открытые соединения заблокированного устройства NetCurfew по-прежнему обрывает.
+- Правила перенесены в prerouting с приоритетом mangle - 10: после отслеживания соединений, но всё ещё раньше tproxy и redirect.
+
+</details>
+
 ## 1.3.0 — 2026-12-14
 
 - Daily limits: a group can get a number of minutes of internet per day, separately for weekdays and weekends — per device or shared by the whole group. When the time runs out the group is offline until midnight; the group card shows a progress bar and "+15 min", "+30 min", "+1 h" add time for today only.

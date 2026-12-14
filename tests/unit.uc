@@ -190,38 +190,50 @@ function save(name, r) {
 
 let r = rules();
 save('whitelist', r);
-ok('whitelist: hook', index(r.text, 'iifname { "br-lan" } fib daddr type unicast jump lan_out') >= 0);
-ok('whitelist: check from lan_out', match(r.text, /chain lan_out \{\n\t\tjump check\n\t\}/));
-ok('no counters without stats', index(r.text, '@cnt_up') < 0 && index(r.text, 'chain postrouting') < 0);
-ok('whitelist: verdicts', index(r.text, 'ether saddr @allowmac return\n\t\tip saddr . ether saddr @allow4 return\n\t\tcounter drop') >= 0);
-ok('whitelist: adult allowed by MAC', match(r.text, /set allowmac \{[^}]*a4:83:e7:41:0b:9f/));
-ok('whitelist: kid not allowed', !match(r.text, /set allowmac \{[^}]*3c:7c:3f:1a:22:51/));
-ok('relay MAC never allowed alone', !match(r.text, /set allowmac \{[^}]*98:25:4a:6c:e0:31/));
+ok('hook: after conntrack, before tproxy', index(r.text, 'type filter hook prerouting priority mangle - 10; policy accept;\n\t\tiifname "br-lan" jump lan\n') >= 0);
+ok('no counters without stats', index(r.text, 'cnt_') < 0 && index(r.text, 'chain postrouting') < 0);
+ok('whitelist: blocked by MAC', match(r.text, /set block \{[^}]*3c:7c:3f:1a:22:51/));
+ok('whitelist: unassigned blocked', match(r.text, /set block \{[^}]*5e:c1:08:94:aa:27/));
+ok('whitelist: adult not blocked', !match(r.text, /set block \{[^}]*a4:83:e7:41:0b:9f/));
+ok('relay MAC never blocked alone', !match(r.text, /set block \{[^}]*98:25:4a:6c:e0:31/));
+ok('whitelist: device behind relay by IP . relay MAC', match(r.text, /set block4 \{[^}]*192\.168\.1\.161 \. 98:25:4a:6c:e0:31/));
+ok('whitelist: drops only forwarded traffic', index(r.text, 'ether saddr @block fib daddr type unicast counter drop\n') >= 0);
+ok('whitelist: brand new device caught on its first connection',
+	index(r.text, 'ct state new ether saddr != @known fib daddr type unicast counter drop') >= 0 &&
+	match(r.text, /set known \{[^}]*a4:83:e7:41:0b:9f/));
+ok('whitelist: new device behind relay caught',
+	index(r.text, 'ct state new ether saddr @relay ip saddr . ether saddr != @known4 fib daddr type unicast counter drop') >= 0);
 eq('blocked map', sort(keys(r.blocked)), sort([KID, KID2, NEW, RELAY, BEHIND]));
 
 r = rules(null, { overrides: { 'g:kids': { want: 'allow', until: T(TUE, 1) } } });
 save('relay-allowed', r);
-ok('device behind relay allowed by IP . relay MAC', index(r.text, '192.168.1.161 . 98:25:4a:6c:e0:31') >= 0);
-ok('device behind relay also by own MAC (direct connection)', match(r.text, /set allowmac \{[^}]*7a:2e:91:c0:4d:13/));
+ok('relay allowed: no IPv4 rule behind relay', index(r.text, 'block4') < 0);
+ok('relay allowed: no IPv6 drop behind relay', index(r.text, 'meta nfproto ipv6') < 0);
+ok('relay allowed: device behind relay not blocked', !match(r.text, /set block \{[^}]*7a:2e:91:c0:4d:13/));
 
 r = rules({ block_unassigned: false });
 save('blacklist', r);
-ok('blacklist: verdicts', index(r.text, 'ether saddr @blockmac counter drop\n\t\tip saddr . ether saddr @block4 counter drop') >= 0);
-ok('blacklist: IPv6 behind blocked relay dropped', index(r.text, 'meta nfproto ipv6 ether saddr @relay counter drop') >= 0);
-ok('blacklist: unassigned not blocked', !match(r.text, /set blockmac \{[^}]*5e:c1:08:94:aa:27/));
+ok('blacklist: verdicts', index(r.text, 'ether saddr @block fib daddr type unicast counter drop\n\t\tip saddr . ether saddr @block4 fib daddr type unicast counter drop') >= 0);
+ok('blacklist: IPv6 behind blocked relay dropped', index(r.text, 'meta nfproto ipv6 ether saddr @relay fib daddr type unicast counter drop') >= 0);
+ok('blacklist: unassigned not blocked', !match(r.text, /set block \{[^}]*5e:c1:08:94:aa:27/));
+ok('blacklist: no new-device rule', index(r.text, '@known') < 0);
+
+r = rules({ block_unassigned: false }, { overrides: { 'g:kids': { want: 'allow', until: T(TUE, 1) }, ['d:' + KID2]: { want: 'allow', until: T(TUE, 1) } } });
+save('idle', r);
+eq('nothing blocked: no table at all', r.text, '');
 
 r = rules({ enabled: false });
 save('disabled', r);
-ok('disabled: no hook', index(r.text, 'jump check') < 0 && index(r.text, 'jump lan_out') < 0);
+eq('disabled: no table at all', r.text, '');
 eq('disabled: nothing blocked', r.blocked, {});
 
 r = rules(null, null, ['br-lan', 'br-guest']);
 save('two-networks', r);
-ok('two networks', index(r.text, 'iifname { "br-lan", "br-guest" }') >= 0);
+ok('two networks', index(r.text, 'iifname { "br-lan", "br-guest" } jump lan') >= 0);
 
 r = rules({ schedules: [] }, null, []);
 save('no-interfaces', r);
-ok('no interfaces: no hook', index(r.text, 'jump check') < 0);
+eq('no interfaces: no table', r.text, '');
 
 // ---------------------------------------------------------------- counters
 
@@ -232,20 +244,30 @@ ok('stats: upload behind relay', index(r.text, 'set cnt_up4 { type ipv4_addr . e
 ok('stats: download IPv4', match(r.text, /set cnt_dn4 \{[^}]*192\.168\.1\.121/));
 ok('stats: download IPv6', match(r.text, /set cnt_dn6 \{[^}]*2001:db8::121, fd00::121/));
 ok('stats: relay not counted by MAC', !match(r.text, /set cnt_up \{[^}]*98:25:4a:6c:e0:31/));
-ok('stats: count after the verdict', match(r.text, /chain lan_out \{\n\t\tjump check\n\t\tether saddr @cnt_up\n\t\tip saddr \. ether saddr @cnt_up4\n\t\}/));
-ok('stats: download hook', index(r.text, 'type filter hook postrouting priority 300; policy accept;\n\t\toifname { "br-lan" } ip daddr @cnt_dn4') >= 0);
+ok('stats: count after the verdicts', match(r.text, /counter drop\n\t\tether saddr @cnt_up\n\t\tip saddr \. ether saddr @cnt_up4\n\t\}/));
+ok('stats: download hook', index(r.text, 'type filter hook postrouting priority 300; policy accept;\n\t\toifname "br-lan" jump lan_down') >= 0);
 eq('stats: map', [r.cntmap['cnt_up|' + ADULT], r.cntmap['cnt_up4|192.168.1.161 . ' + RELAY], r.cntmap['cnt_dn6|fd00::121'], r.cntmap['cnt_dn4|192.168.1.143']],
 	[ADULT, BEHIND, ADULT, KID]);
 
-r = rules({ stats: true, enabled: false });
+r = rules({ stats: true, block_unassigned: false, schedules: [] }, { overrides: { ['d:' + KID2]: { want: 'allow', until: T(TUE, 1) } } });
 save('stats-only', r);
-ok('stats without filtering: counting, no verdicts', index(r.text, 'jump lan_out') >= 0 && index(r.text, 'jump check') < 0);
-eq('stats without filtering: nothing blocked', r.blocked, {});
+ok('stats with nothing blocked: counting only', index(r.text, 'jump lan') >= 0 && index(r.text, 'drop') < 0);
+eq('stats with nothing blocked: nothing blocked', r.blocked, {});
+
+r = rules({ stats: true, enabled: false });
+eq('disabled: no counting either', r.text, '');
+
+// ---------------------------------------------------------------- minute loop
+
+eq('rare full scan by default', core.scan_every(config({ schedules: [] })), 600);
+eq('every minute with stats', core.scan_every(config({ stats: true })), 60);
+eq('every minute with a presence schedule', core.scan_every(config({ schedules: [ sched({ presence_device: ADULT }) ] })), 60);
+eq('disabled presence schedule does not count', core.scan_every(config({ schedules: [ sched({ presence_device: ADULT, enabled: false }) ] })), 600);
 
 // ---------------------------------------------------------------- limits
 
 function lim(o, ctx, ts) {
-	return core.evaluate(config({ schedules: [], ...o }), live, { ts: ts ?? T(MON, 12), paused: 0, overrides: {}, offload: {}, usage: { d: {}, g: {} }, ...(ctx ?? {}) });
+	return core.evaluate(config({ schedules: [], stats: true, ...o }), live, { ts: ts ?? T(MON, 12), paused: 0, overrides: {}, offload: {}, usage: { d: {}, g: {} }, ...(ctx ?? {}) });
 }
 let used = (g, d) => ({ usage: { g: g ?? {}, d: d ?? {} } });
 
@@ -276,8 +298,10 @@ e = lim({ weekday: 60, per: 'group' }, { ...used({ kids: { m: 60 } }), overrides
 eq('group allow lifts limit', dev(e, KID), ['allowed', 'group_override', T(MON, 14)]);
 e = lim({ weekday: 60 }, { ...used(null, { [KID]: { m: 60 } }), overrides: { ['d:' + KID]: { want: 'allow', until: T(MON, 14) } } });
 eq('device allow lifts limit', dev(e, KID), ['allowed', 'override', T(MON, 14)]);
-e = core.evaluate(config({ weekday: 60, per: 'group' }), live, { ts: T(MON, 23), paused: 0, overrides: {}, offload: {}, usage: { g: { kids: { m: 60 } }, d: {} } });
+e = core.evaluate(config({ weekday: 60, per: 'group', stats: true }), live, { ts: T(MON, 23), paused: 0, overrides: {}, offload: {}, usage: { g: { kids: { m: 60 } }, d: {} } });
 eq('schedule reported before limit', dev(e, KID), ['blocked', 'schedule', T(TUE, 7)]);
+e = lim({ weekday: 60, per: 'group', stats: false }, used({ kids: { m: 60 } }));
+eq('limits need statistics', [dev(e, KID), e.groups.kids.limit], [['allowed', null, null], null]);
 
 printf('%d tests, %d failed\n', total, fails);
 exit(fails ? 1 : 0);

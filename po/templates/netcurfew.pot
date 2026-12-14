@@ -142,24 +142,6 @@ msgstr ""
 msgid "Used today %s of %s."
 msgstr ""
 
-msgid "Hardware flow offloading is on."
-msgstr ""
-
-msgid "Software flow offloading is on."
-msgstr ""
-
-msgid "Accelerated connections bypass the firewall, NetCurfew included. Each time a device loses access NetCurfew reloads the firewall so its open connections are cut too. For exact results turn offloading off; on most home connections the difference in speed is not noticeable."
-msgstr ""
-
-msgid "Statistics and daily limits miss accelerated traffic too."
-msgstr ""
-
-msgid "Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay."
-msgstr ""
-
-msgid "Turn offloading off"
-msgstr ""
-
 msgid "NetCurfew is disabled: internet is not restricted."
 msgstr ""
 
@@ -610,7 +592,7 @@ msgstr ""
 msgid "Statistics and daily limits"
 msgstr ""
 
-msgid "Counts how long and how much each device uses the internet. Needed for daily limits. Kept for 14 days, saved to flash once an hour."
+msgid "Optional, off by default. Counts how long and how much each device uses the internet; needed for daily limits and the Statistics page. Costs some router speed: every packet of your devices passes a traffic counter. Kept for 14 days, saved to flash every 6 hours."
 msgstr ""
 
 msgid "Activity threshold, KB per minute"
@@ -646,13 +628,22 @@ msgstr ""
 msgid "Flow offloading"
 msgstr ""
 
-msgid "Accelerated connections bypass the firewall, NetCurfew included. NetCurfew reloads the firewall each time a device loses access, so its open connections are cut too."
+msgid "Hardware offloading is on."
+msgstr ""
+
+msgid "Software offloading is on."
+msgstr ""
+
+msgid "Keep it on: it saves router CPU and speed. When a device loses access NetCurfew reloads the firewall once, so its open connections are cut too."
+msgstr ""
+
+msgid "Statistics and daily limits do not see accelerated traffic and count less."
 msgstr ""
 
 msgid "Last reload: %s."
 msgstr ""
 
-msgid "Off: NetCurfew sees every connection."
+msgid "Off."
 msgstr ""
 
 msgid "of %s"
@@ -685,7 +676,7 @@ msgstr ""
 msgid "No data yet: statistics appear a few minutes after the devices use the internet."
 msgstr ""
 
-msgid "Statistics are turned off."
+msgid "Statistics are off. They are optional: counting traffic costs some router speed. Turn them on if you need usage history or daily limits."
 msgstr ""
 
 msgid "A minute counts as internet use when a device sent and received at least %d KB in it; a group is active when any of its devices is. Traffic is counted on the router: up by device MAC, down by its IPv4 and IPv6 addresses."

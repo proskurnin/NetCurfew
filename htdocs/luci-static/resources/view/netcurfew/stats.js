@@ -129,7 +129,7 @@ function render() {
 	const box = document.getElementById('nc-stats-body');
 	if (!box || !data) return;
 	if (!data.enabled) {
-		box.replaceChildren(E('p', {}, [ _('Statistics are turned off.'), ' ',
+		box.replaceChildren(E('p', {}, [ _('Statistics are off. They are optional: counting traffic costs some router speed. Turn them on if you need usage history or daily limits.'), ' ',
 			E('a', { href: L.url('admin/services/netcurfew/settings') }, T(_('Open settings'))) ]));
 		return;
 	}
@@ -186,7 +186,7 @@ return view.extend({
 			E('div', { id: 'nc-stats-body', class: 'cbi-section' })
 		]);
 		requestAnimationFrame(() => { nc.header(st.enabled, st.version); render(); });
-		poll.add(load, 60);
+		if (s.enabled) poll.add(load, 60);
 		return view;
 	},
 

@@ -15,6 +15,12 @@ randomized Wi-Fi address cannot skip the rules.
 
 ## Features
 
+- **Light on the router.** When nothing is restricted NetCurfew has no firewall
+  rules at all. When something is, a device with internet costs one set lookup
+  per packet, so the speed stays the same. Once a minute the service checks the
+  schedules in memory and runs `nft` only when something has changed. It looks for
+  new devices every 10 minutes and on every DHCP lease. Flash is written every
+  6 hours at most. Statistics and daily limits are optional and off by default.
 - **On/Off at a glance.** The page header shows *NetCurfew ● On* (pulsing green)
   or *● Off* (red).
 - **Devices table.** Every client seen on the LAN, with MAC, IP, hostname, vendor
@@ -28,14 +34,15 @@ randomized Wi-Fi address cannot skip the rules.
   *Turn off* for 30 min, 1 h, 2 h or until you turn it back on. One click on ↺
   returns to the schedule. Temporary decisions survive a reboot and run out by
   themselves.
-- **Daily limits.** A group can get a number of minutes of internet per day,
+- **Daily limits** (optional, need statistics). A group can get a number of minutes of internet per day,
   separately for weekdays and weekends, either per device or shared by the whole
   group. When the time is up the group is offline until midnight. The group card
   shows a progress bar; *+15 min*, *+30 min*, *+1 h* add time for today only.
-- **Statistics.** Minutes online per group and per device for the last 7 or 14
+- **Statistics** (optional, off by default). Minutes online per group and per device for the last 7 or 14
   days, with the limit line, the hours of the day the device was active and its
   traffic. A minute counts as online when the device moved at least 100 KB
-  (configurable). Nothing leaves the router; 14 days are kept.
+  (configurable). Nothing leaves the router; 14 days are kept. Counting costs a
+  little speed: every packet of your devices also passes a traffic counter.
 - **Week grid.** The Schedules page draws every group's restrictions for the
   whole week, with the current moment marked. Click a bar to edit its schedule.
 - **Unassigned devices have no internet.** Whitelist mode is the default. You can
@@ -52,18 +59,18 @@ randomized Wi-Fi address cannot skip the rules.
 - **Pause.** One click lets everyone online for 30 min, 1 h, 2 h or a custom number
   of minutes, with a live countdown. The pause lifts schedules only: unassigned
   devices stay offline.
-- **Flow offloading aware.** Offloaded connections skip the firewall. NetCurfew
-  detects software and hardware offloading, warns about it with a one-click
-  *Turn offloading off*, and while it stays on reloads the firewall whenever a
-  device loses access, so already open connections are cut too.
+- **Works with flow offloading.** Keep offloading on: it saves CPU and speed.
+  Offloaded connections skip the firewall, so whenever a device loses access
+  NetCurfew reloads the firewall once and the device's open connections are cut too.
 - **Works with transparent proxies.** The rules sit in their own nftables table at
-  prerouting `raw - 10`, before tproxy or redirect rules. A plain fw4 forward rule
+  prerouting `mangle - 10`, after connection tracking and before tproxy or
+  redirect rules. A plain fw4 forward rule
   misses traffic that a local proxy (sing-box, xray, v2ray, clash…) picks up first.
 - **Wi-Fi repeaters.** Repeaters that rewrite client MACs, such as many
   Cudy/TP-Link/Xiaomi extenders in repeater mode, are detected. Clients behind them
   are matched by IP plus the repeater's MAC, so blocking one of them does not cut
   off the whole repeater.
-- **Versioned.** The header shows *NetCurfew ● On v1.3.0*; click the version to
+- **Versioned.** The header shows *NetCurfew ● On v1.4.0*; click the version to
   read the release notes ([CHANGELOG.md](CHANGELOG.md)).
 - **Tested.** Unit tests for schedules and decisions plus integration tests that
   send real packets through OpenWrt 25.12 and 24.10 containers run on every push
@@ -182,11 +189,10 @@ LuCI feeds and runs `make package/luci-app-netcurfew/compile`. Results go to
 - **Flow offloading.** With software or hardware offloading on, established
   connections bypass every firewall hook. NetCurfew reloads fw4 when a device
   loses access (fw4 re-creates its flowtable, open connections fall back to the
-  normal path and meet the rules). For exact results turn offloading off:
-  *Network → Firewall → Routing/NAT Offloading*, or the button in NetCurfew.
-- **Statistics and limits count traffic that passes the router's firewall.**
-  Offloaded connections are not counted, so turn offloading off if you use
-  limits. A device counts as online in a minute when it moved at least
+  normal path and meet the rules). There is no need to turn offloading off.
+- **Statistics and limits are optional** (Settings → *Statistics and daily
+  limits*, off by default). They count only traffic that passes the router's
+  firewall, so with offloading on they count less. A device counts as online in a minute when it moved at least
   *Activity threshold* KB (Settings, default 100): background chatter of an idle
   phone stays below it, a video or a game does not. Behind a MAC-translating
   repeater devices are told apart by IPv4 only.
@@ -195,34 +201,41 @@ LuCI feeds and runs `make package/luci-app-netcurfew/compile`. Results go to
 
 ## How it works
 
-`netcurfew daemon` (procd service) wakes up every minute and on DHCP events. Each run:
+`netcurfew daemon` (procd service) runs once a minute:
 
-1. Collects clients from DHCP leases, `iwinfo` association lists and the ARP/NDP tables.
-2. Works out which groups are restricted right now: decisions, schedules, limits.
-3. Writes the table `inet netcurfew`, but only when it differs from the current one.
-4. Reads the per-device byte counters and adds the active minutes to today's usage.
+1. Works out which groups and devices are restricted right now (decisions,
+   schedules, limits) from files in RAM. No external commands are started.
+2. Builds the table `inet netcurfew` as text and calls `nft` only when it differs
+   from the applied one.
+3. With statistics on, reads the byte counters and adds the active minutes to
+   today's usage.
+
+Every 10 minutes, and on every DHCP lease, it also looks for devices in the DHCP
+leases, the `iwinfo` association lists and the ARP/NDP tables. With statistics on,
+or when a schedule depends on a device being at home, it looks every minute.
+
+The table contains only what is needed right now. When nothing is restricted and
+statistics are off, there is no table at all. A typical evening:
 
 ```
 table inet netcurfew {
-  chain prerouting { type filter hook prerouting priority raw - 10;
-    iifname { "br-lan" } fib daddr type unicast jump lan_out }
-  chain lan_out {
-    jump check
-    ether saddr @cnt_up                       # upload counters, one per device
-    ip saddr . ether saddr @cnt_up4 }         # ... behind repeaters
-  chain check {
-    ether saddr @allowmac return
-    ip saddr . ether saddr @allow4 return     # clients behind repeaters
-    counter drop
+  set block { type ether_addr; elements = { <kids' phones> } }
+  set known { type ether_addr; elements = { <every device seen> } }
+  chain prerouting { type filter hook prerouting priority mangle - 10;
+    iifname "br-lan" jump lan }
+  chain lan {
+    ether saddr @block fib daddr type unicast counter drop
+    ct state new ether saddr != @known fib daddr type unicast counter drop   # a device never seen yet
   }
-  chain postrouting { type filter hook postrouting priority 300;
-    oifname { "br-lan" } ip daddr @cnt_dn4    # download counters
-    oifname { "br-lan" } ip6 daddr @cnt_dn6 }
 }
 ```
 
-Traffic to the router itself (DNS, DHCP, LuCI) and LAN-to-LAN traffic is never
-touched.
+A device with internet costs one set lookup per packet (`@block`, a miss). The
+second rule looks only at the first packet of a connection. Devices behind a
+MAC-translating repeater add `block4`/`known4` rules keyed by IPv4 and the
+repeater's MAC. Statistics add counter sets (`cnt_up`, `cnt_up4`, `cnt_dn4`,
+`cnt_dn6`) and a postrouting chain for downloads. Traffic to the router itself
+(DNS, DHCP, LuCI) and LAN-to-LAN traffic is never touched.
 
 Files:
 
@@ -230,7 +243,7 @@ Files:
 |---|---|
 | `/etc/config/netcurfew` | settings, groups, schedules |
 | `/etc/config/netcurfew_devices` | device labels and groups |
-| `/etc/netcurfew/` | first-seen history, temporary decisions and extra minutes (`overrides.json`), statistics saved hourly (`usage.json`), vendor database |
+| `/etc/netcurfew/` | first-seen history, temporary decisions and extra minutes (`overrides.json`), statistics saved every 6 hours (`usage.json`), vendor database |
 | `/tmp/netcurfew/` | runtime state (`live.json`, today's `usage.json`, counters) |
 
 Command line:
@@ -306,9 +319,16 @@ Apache-2.0
   3 часа или до конца текущего ограничения («пусть досмотрит фильм»); «Отключить»
   на 30 минут, 1 час, 2 часа или пока не включите. Кнопка ↺ возвращает расписание.
   Временные решения переживают перезагрузку и заканчиваются сами.
-- Если в межсетевом экране включено ускорение пакетов (flow offloading), NetCurfew
-  предупредит и предложит выключить его одной кнопкой. Пока ускорение включено,
-  NetCurfew обрывает уже открытые соединения устройства в момент блокировки.
+- **Лёгкий для роутера.** Когда ничего не ограничено, правил в файрволе нет
+  совсем. Когда ограничено, устройство с интернетом стоит одной проверки по
+  таблице на пакет: скорость не падает. Раз в минуту сервис сверяет расписания в
+  памяти и вызывает `nft`, только если что-то изменилось. Флеш пишется не чаще
+  раза в 6 часов.
+- Ускорение пакетов (flow offloading) выключать не нужно. В момент блокировки
+  NetCurfew один раз перезагружает файрвол и обрывает уже открытые соединения
+  устройства.
+- Необязательно, по умолчанию выключено: статистика и дневные лимиты. Включаются
+  в настройках; подсчёт трафика немного снижает скорость.
 - Дневные лимиты: группе можно дать столько-то минут интернета в день, отдельно
   для будней и выходных, на каждое устройство или на всю группу вместе. Когда
   время кончилось, группа без интернета до полуночи. «+15 мин», «+30 мин», «+1 ч»
