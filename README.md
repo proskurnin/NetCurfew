@@ -196,6 +196,11 @@ LuCI feeds and runs `make package/luci-app-netcurfew/compile`. Results go to
   *Activity threshold* KB (Settings, default 100): background chatter of an idle
   phone stays below it, a video or a game does not. Behind a MAC-translating
   repeater devices are told apart by IPv4 only.
+- **Speed.** With nothing restricted there are no rules and no cost. With
+  restrictions, a stress test (one core, 2.5 Gbit/s forwarded, offloading off)
+  loses about 5–7% of throughput to the lookup; with flow offloading on the loss
+  is zero. Statistics add a few percent. A router that is faster than the
+  internet line shows no difference at all.
 - **Russian UI.** LuCI picks the language from the browser. If you want LuCI's own
   buttons ("Save & Apply" and so on) in Russian too, install `luci-i18n-base-ru`.
 
