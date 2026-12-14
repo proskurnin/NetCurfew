@@ -28,6 +28,16 @@ randomized Wi-Fi address cannot skip the rules.
   *Turn off* for 30 min, 1 h, 2 h or until you turn it back on. One click on ↺
   returns to the schedule. Temporary decisions survive a reboot and run out by
   themselves.
+- **Daily limits.** A group can get a number of minutes of internet per day,
+  separately for weekdays and weekends, either per device or shared by the whole
+  group. When the time is up the group is offline until midnight. The group card
+  shows a progress bar; *+15 min*, *+30 min*, *+1 h* add time for today only.
+- **Statistics.** Minutes online per group and per device for the last 7 or 14
+  days, with the limit line, the hours of the day the device was active and its
+  traffic. A minute counts as online when the device moved at least 100 KB
+  (configurable). Nothing leaves the router; 14 days are kept.
+- **Week grid.** The Schedules page draws every group's restrictions for the
+  whole week, with the current moment marked. Click a bar to edit its schedule.
 - **Unassigned devices have no internet.** Whitelist mode is the default. You can
   switch to blacklist mode, where only scheduled groups are restricted.
 - **Groups with icons** (🧒 Kids, 🧑 Adults, 🏠 Smart home, 📡 Network…), any
@@ -53,18 +63,21 @@ randomized Wi-Fi address cannot skip the rules.
   Cudy/TP-Link/Xiaomi extenders in repeater mode, are detected. Clients behind them
   are matched by IP plus the repeater's MAC, so blocking one of them does not cut
   off the whole repeater.
-- **Versioned.** The header shows *NetCurfew ● On v1.2.0*; click the version to
+- **Versioned.** The header shows *NetCurfew ● On v1.3.0*; click the version to
   read the release notes ([CHANGELOG.md](CHANGELOG.md)).
 - **Tested.** Unit tests for schedules and decisions plus integration tests that
   send real packets through OpenWrt 25.12 and 24.10 containers run on every push
   ([tests/](tests/)).
+- **Signed package feed.** Updates come with `apk upgrade` / `opkg upgrade`;
+  the indexes are signed and checked against the public key the installer adds.
 - **English and Russian UI.**
 
 ## Requirements
 
 - OpenWrt 23.05 or newer with firewall4/nftables. Tested on 25.12 (apk).
 - `rpcd-mod-ucode`, `ucode-mod-fs`, `ucode-mod-uci`, `ucode-mod-uloop`, `kmod-nft-fib`.
-  The installer adds any that are missing.
+  The package manager adds any that are missing. Packages that are already
+  installed are not upgraded.
 - About 400 KB of flash for the optional vendor database.
 
 ## Install
@@ -72,10 +85,12 @@ randomized Wi-Fi address cannot skip the rules.
 On the router, as root:
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/proskurnin/NetCurfew/main/install.sh | sh
+wget -qO- https://netcurfew.proskurnin.com/install.sh | sh
 ```
 
-Or with `uclient-fetch -qO-` if `wget` is not available. Then open **LuCI →
+Or with `uclient-fetch -qO-` if `wget` is not available. The installer adds the
+NetCurfew package feed and its public key, then installs `luci-app-netcurfew` and
+`luci-i18n-netcurfew-ru`. It never upgrades other packages. Then open **LuCI →
 Services → NetCurfew**.
 
 Filtering is **off** after installation. Use this order:
@@ -85,21 +100,57 @@ Filtering is **off** after installation. Use this order:
 2. **Schedules**: adjust the example *Bedtime* schedule or add your own.
 3. **Settings**: turn on *Enable filtering*.
 
-To upgrade, run the same command. Your configuration is kept. To remove:
+Updates come from the feed, your configuration is kept:
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/proskurnin/NetCurfew/main/install.sh | sh -s uninstall
+apk update && apk upgrade luci-app-netcurfew luci-i18n-netcurfew-ru    # OpenWrt 25.12+
+opkg update && opkg upgrade luci-app-netcurfew luci-i18n-netcurfew-ru  # 23.05, 24.10
 ```
+
+Running the installer again does the same. To remove the packages and the feed
+(settings stay in `/etc/config`):
+
+```sh
+wget -qO- https://netcurfew.proskurnin.com/install.sh | sh -s uninstall
+```
+
+The installer is also at
+`https://raw.githubusercontent.com/proskurnin/NetCurfew/main/install.sh`.
+`sh install.sh source` installs straight from the GitHub sources without a
+package, as versions before 1.2 did.
+
+### Package feed
+
+`https://netcurfew.proskurnin.com/feed/` serves `apk/packages.adb` (signed with
+the key in [`keys/netcurfew-apk.pem`](keys/netcurfew-apk.pem)) and
+`ipk/Packages` + `Packages.sig` (usign key
+[`keys/netcurfew-opkg.pub`](keys/netcurfew-opkg.pub), fingerprint
+`d4b3a77328163bfe`). To add it by hand:
+
+```sh
+# OpenWrt 25.12+ (apk)
+wget -O /etc/apk/keys/netcurfew.pem https://netcurfew.proskurnin.com/feed/netcurfew-apk.pem
+echo https://netcurfew.proskurnin.com/feed/apk/packages.adb > /etc/apk/repositories.d/netcurfew.list
+apk update && apk add luci-app-netcurfew luci-i18n-netcurfew-ru
+
+# OpenWrt 23.05, 24.10 (opkg)
+wget -O /etc/opkg/keys/d4b3a77328163bfe https://netcurfew.proskurnin.com/feed/netcurfew-opkg.pub
+echo 'src/gz netcurfew https://netcurfew.proskurnin.com/feed/ipk' >> /etc/opkg/customfeeds.conf
+opkg update && opkg install luci-app-netcurfew luci-i18n-netcurfew-ru
+```
+
+Compare the keys with the ones in this repository before trusting them.
 
 ### Packages
 
-Every [release](https://github.com/proskurnin/NetCurfew/releases) has ready-made
-packages, built with the official OpenWrt SDK. They are architecture-independent.
+Every [release](https://github.com/proskurnin/NetCurfew/releases) also has the
+package files, built with the official OpenWrt SDK. They are
+architecture-independent.
 
 | OpenWrt | Files | Install (after copying the files to `/tmp`) |
 |---|---|---|
-| 25.12 and newer | `*.apk` | `apk update && apk add --allow-untrusted /tmp/luci-*netcurfew*.apk` |
-| 23.05, 24.10 | `*.ipk` | `opkg update && opkg install /tmp/luci-*netcurfew*.ipk` |
+| 25.12 and newer | `*.apk` | `apk add --allow-untrusted /tmp/luci-*netcurfew*.apk` |
+| 23.05, 24.10 | `*.ipk` | `opkg install /tmp/luci-*netcurfew*.ipk` |
 
 `luci-i18n-netcurfew-ru` (Russian translation) is optional.
 
@@ -133,6 +184,12 @@ LuCI feeds and runs `make package/luci-app-netcurfew/compile`. Results go to
   loses access (fw4 re-creates its flowtable, open connections fall back to the
   normal path and meet the rules). For exact results turn offloading off:
   *Network → Firewall → Routing/NAT Offloading*, or the button in NetCurfew.
+- **Statistics and limits count traffic that passes the router's firewall.**
+  Offloaded connections are not counted, so turn offloading off if you use
+  limits. A device counts as online in a minute when it moved at least
+  *Activity threshold* KB (Settings, default 100): background chatter of an idle
+  phone stays below it, a video or a game does not. Behind a MAC-translating
+  repeater devices are told apart by IPv4 only.
 - **Russian UI.** LuCI picks the language from the browser. If you want LuCI's own
   buttons ("Save & Apply" and so on) in Russian too, install `luci-i18n-base-ru`.
 
@@ -140,19 +197,27 @@ LuCI feeds and runs `make package/luci-app-netcurfew/compile`. Results go to
 
 `netcurfew daemon` (procd service) wakes up every minute and on DHCP events. Each run:
 
-1. Collects clients from DHCP leases, `iwinfo` association lists and the ARP table.
-2. Works out which groups are restricted right now.
+1. Collects clients from DHCP leases, `iwinfo` association lists and the ARP/NDP tables.
+2. Works out which groups are restricted right now: decisions, schedules, limits.
 3. Writes the table `inet netcurfew`, but only when it differs from the current one.
+4. Reads the per-device byte counters and adds the active minutes to today's usage.
 
 ```
 table inet netcurfew {
   chain prerouting { type filter hook prerouting priority raw - 10;
-    iifname { "br-lan" } fib daddr type unicast jump check }
+    iifname { "br-lan" } fib daddr type unicast jump lan_out }
+  chain lan_out {
+    jump check
+    ether saddr @cnt_up                       # upload counters, one per device
+    ip saddr . ether saddr @cnt_up4 }         # ... behind repeaters
   chain check {
     ether saddr @allowmac return
     ip saddr . ether saddr @allow4 return     # clients behind repeaters
     counter drop
   }
+  chain postrouting { type filter hook postrouting priority 300;
+    oifname { "br-lan" } ip daddr @cnt_dn4    # download counters
+    oifname { "br-lan" } ip6 daddr @cnt_dn6 }
 }
 ```
 
@@ -165,8 +230,8 @@ Files:
 |---|---|
 | `/etc/config/netcurfew` | settings, groups, schedules |
 | `/etc/config/netcurfew_devices` | device labels and groups |
-| `/etc/netcurfew/` | first-seen history, temporary decisions (`overrides.json`), vendor database |
-| `/tmp/netcurfew/` | runtime state (`live.json`) |
+| `/etc/netcurfew/` | first-seen history, temporary decisions and extra minutes (`overrides.json`), statistics saved hourly (`usage.json`), vendor database |
+| `/tmp/netcurfew/` | runtime state (`live.json`, today's `usage.json`, counters) |
 
 Command line:
 
@@ -179,12 +244,23 @@ netcurfew block kids 60          # group offline for an hour (no minutes: until 
 netcurfew block aa:bb:cc:dd:ee:ff     # device offline until "clear" / "unblock"
 netcurfew allow aa:bb:cc:dd:ee:ff 60  # device online for an hour, whatever else says
 netcurfew clear kids             # back to the schedule
+netcurfew extra kids 30          # 30 more minutes of today's limit
+netcurfew usage 7                # minutes online and traffic, last 7 days
 netcurfew tick | sync | oui-update | version
 ```
 
 Who wins, from strongest: the device's own decision (give / turn off), the
 device's manual off switch, *not assigned to a group*, the group's decision,
-the pause, the schedules.
+the pause, the schedules, the daily limit. The pause lifts schedules and limits.
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the pieces fit, the minute
+  loop, decisions, the nft table, state files.
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): what to check when a
+  device is or is not blocked, empty statistics, install problems.
+- [SECURITY.md](SECURITY.md): reporting vulnerabilities, signing keys, limits
+  of what NetCurfew protects against.
 
 ## Releases
 
@@ -233,6 +309,14 @@ Apache-2.0
 - Если в межсетевом экране включено ускорение пакетов (flow offloading), NetCurfew
   предупредит и предложит выключить его одной кнопкой. Пока ускорение включено,
   NetCurfew обрывает уже открытые соединения устройства в момент блокировки.
+- Дневные лимиты: группе можно дать столько-то минут интернета в день, отдельно
+  для будней и выходных, на каждое устройство или на всю группу вместе. Когда
+  время кончилось, группа без интернета до полуночи. «+15 мин», «+30 мин», «+1 ч»
+  добавляют время только на сегодня.
+- Страница «Статистика»: сколько минут каждая группа и каждое устройство были в
+  сети за 7 или 14 дней, в какие часы и сколько трафика. Данные не покидают роутер.
+- Недельная сетка на странице «Расписания»: все ограничения на неделю на одном
+  экране.
 - Таблицу устройств можно сортировать и фильтровать. Подпись и группа
   сохраняются сразу после изменения.
 - Работает при включённом прозрачном прокси (sing-box, xray и т. п.) и с
@@ -241,8 +325,16 @@ Apache-2.0
 **Установка** (на роутере, под root):
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/proskurnin/NetCurfew/main/install.sh | sh
+wget -qO- https://netcurfew.proskurnin.com/install.sh | sh
 ```
+
+Установщик подключает подписанный репозиторий пакетов NetCurfew и ставит
+`luci-app-netcurfew` и `luci-i18n-netcurfew-ru`. Другие пакеты он не обновляет.
+Обновление потом:
+`apk update && apk upgrade luci-app-netcurfew luci-i18n-netcurfew-ru`
+(OpenWrt 25.12+) или
+`opkg update && opkg upgrade luci-app-netcurfew luci-i18n-netcurfew-ru`
+(23.05, 24.10). Настройки сохраняются.
 
 После установки откройте **LuCI → Службы → NetCurfew**. Фильтр после
 установки выключен. Порядок такой:

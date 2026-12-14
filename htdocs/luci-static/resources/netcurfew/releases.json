@@ -1,6 +1,28 @@
 {
 	"releases": [
 		{
+			"version": "1.3.0",
+			"date": "2026-12-14",
+			"notes": {
+				"en": [
+					"Daily limits: a group can get a number of minutes of internet per day, separately for weekdays and weekends — per device or shared by the whole group. When the time runs out the group is offline until midnight; the group card shows a progress bar and \"+15 min\", \"+30 min\", \"+1 h\" add time for today only.",
+					"Statistics page: minutes online per group and per device for the last 7 or 14 days with the limit line, hours of activity, traffic. A minute counts as online when the device moved at least 100 KB (configurable). Data stays on the router (14 days) and can be turned off in Settings.",
+					"Week grid on the Schedules page: every group's restrictions for the whole week at a glance, with the current moment marked; click a bar to edit that schedule.",
+					"Signed package feed at netcurfew.proskurnin.com/feed for apk (OpenWrt 25.12+) and opkg (23.05 / 24.10). The installer adds the feed and its public key, so updates come with apk upgrade / opkg upgrade. It installs or upgrades only NetCurfew's own packages and never upgrades their dependencies.",
+					"Command line: netcurfew extra <group> <min> adds minutes to today's limit; netcurfew usage [days] prints the statistics.",
+					"After a package upgrade the background service restarts by itself with the new code."
+				],
+				"ru": [
+					"Дневные лимиты: группе можно дать столько-то минут интернета в день, отдельно для будней и выходных — на каждое устройство или на всю группу вместе. Когда время кончилось, группа без интернета до полуночи; в карточке группы виден прогресс, а «+15 мин», «+30 мин», «+1 ч» добавляют время только на сегодня.",
+					"Страница «Статистика»: минуты в сети по группам и устройствам за 7 или 14 дней с линией лимита, часы активности, трафик. Минута считается активной, если устройство передало хотя бы 100 КБ (настраивается). Данные хранятся на роутере 14 дней, статистику можно выключить в настройках.",
+					"Недельная сетка на странице «Расписания»: ограничения каждой группы на всю неделю на одном экране, текущий момент отмечен; клик по полосе открывает это расписание.",
+					"Подписанный репозиторий пакетов netcurfew.proskurnin.com/feed для apk (OpenWrt 25.12+) и opkg (23.05 / 24.10). Установщик добавляет репозиторий и его открытый ключ, так что обновления приходят через apk upgrade / opkg upgrade. Он ставит и обновляет только пакеты NetCurfew и никогда не обновляет их зависимости.",
+					"Командная строка: netcurfew extra <группа> <мин> добавляет минуты к сегодняшнему лимиту; netcurfew usage [дни] показывает статистику.",
+					"После обновления пакета фоновая служба сама перезапускается с новым кодом."
+				]
+			}
+		},
+		{
 			"version": "1.2.0",
 			"date": "2026-12-14",
 			"notes": {

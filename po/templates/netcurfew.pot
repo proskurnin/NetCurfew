@@ -28,6 +28,30 @@ msgstr ""
 msgid "Could not load release notes."
 msgstr ""
 
+msgid "%d min"
+msgstr ""
+
+msgid "%d h %d min"
+msgstr ""
+
+msgid "%d h"
+msgstr ""
+
+msgid "B"
+msgstr ""
+
+msgid "KB"
+msgstr ""
+
+msgid "MB"
+msgstr ""
+
+msgid "GB"
+msgstr ""
+
+msgid "TB"
+msgstr ""
+
 msgid "Not assigned"
 msgstr ""
 
@@ -91,6 +115,9 @@ msgstr ""
 msgid "No internet: not assigned to a group"
 msgstr ""
 
+msgid "No internet until %s: the daily limit is used up"
+msgstr ""
+
 msgid "No internet until %s (%s)"
 msgstr ""
 
@@ -112,6 +139,9 @@ msgstr ""
 msgid "Schedules are paused until %s"
 msgstr ""
 
+msgid "Used today %s of %s."
+msgstr ""
+
 msgid "Hardware flow offloading is on."
 msgstr ""
 
@@ -119,6 +149,9 @@ msgid "Software flow offloading is on."
 msgstr ""
 
 msgid "Accelerated connections bypass the firewall, NetCurfew included. Each time a device loses access NetCurfew reloads the firewall so its open connections are cut too. For exact results turn offloading off; on most home connections the difference in speed is not noticeable."
+msgstr ""
+
+msgid "Statistics and daily limits miss accelerated traffic too."
 msgstr ""
 
 msgid "Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay."
@@ -208,6 +241,18 @@ msgstr ""
 msgid "until turned back on"
 msgstr ""
 
+msgid "Add to today's limit"
+msgstr ""
+
+msgid "+15 minutes"
+msgstr ""
+
+msgid "+30 minutes"
+msgstr ""
+
+msgid "+1 hour"
+msgstr ""
+
 msgid "Back to the schedule"
 msgstr ""
 
@@ -220,6 +265,9 @@ msgstr ""
 msgid "No internet until turned back on"
 msgstr ""
 
+msgid "No internet until %s: the daily limit of %s is used up"
+msgstr ""
+
 msgid "Internet given until %s instead of \"%s\""
 msgstr ""
 
@@ -230,6 +278,18 @@ msgid "Pause until %s, then: %s"
 msgstr ""
 
 msgid "Internet is on"
+msgstr ""
+
+msgid "(+%s today)"
+msgstr ""
+
+msgid "A minute counts when a device of the group really uses the internet."
+msgstr ""
+
+msgid "Today %s of %s, %s left"
+msgstr ""
+
+msgid "Daily limit %s per device"
 msgstr ""
 
 msgid "Turn off"
@@ -260,6 +320,12 @@ msgid "no group"
 msgstr ""
 
 msgid "group turned off"
+msgstr ""
+
+msgid "limit used up"
+msgstr ""
+
+msgid "%s left today"
 msgstr ""
 
 msgid "Forget this device"
@@ -349,6 +415,33 @@ msgstr ""
 msgid "Use HH:MM, e.g. 21:30"
 msgstr ""
 
+msgid "Minutes from 1 to 1440, or empty"
+msgstr ""
+
+msgid "Mon–Fri %s"
+msgstr ""
+
+msgid "Sat–Sun %s"
+msgstr ""
+
+msgid "daily limit: %s"
+msgstr ""
+
+msgid "Schedule"
+msgstr ""
+
+msgid "with a condition"
+msgstr ""
+
+msgid "Week at a glance"
+msgstr ""
+
+msgid "Red: no internet by schedule. Hatched: the schedule has a date range or a presence condition. Click a bar to edit its schedule."
+msgstr ""
+
+msgid "No enabled schedules yet."
+msgstr ""
+
 msgid "Use YYYY-MM-DD, e.g. 2027-06-01"
 msgstr ""
 
@@ -359,9 +452,6 @@ msgid "Schedules"
 msgstr ""
 
 msgid "Add schedule"
-msgstr ""
-
-msgid "Schedule"
 msgstr ""
 
 msgid "On"
@@ -472,6 +562,33 @@ msgstr ""
 msgid "Latin letters, digits and _; used in schedules."
 msgstr ""
 
+msgid "Daily limit"
+msgstr ""
+
+msgid "Daily limit Mon–Fri, minutes"
+msgstr ""
+
+msgid "How long the internet may be used per day. A minute counts when a device really uses the internet (see the activity threshold in Settings). Empty: no limit."
+msgstr ""
+
+msgid "no limit"
+msgstr ""
+
+msgid "Daily limit Sat–Sun, minutes"
+msgstr ""
+
+msgid "The limit applies to"
+msgstr ""
+
+msgid "\"Each device\": every device of the group has its own daily time. \"The whole group\": all devices share it — make a group per child for one budget per child."
+msgstr ""
+
+msgid "each device"
+msgstr ""
+
+msgid "the whole group"
+msgstr ""
+
 msgid "Enable"
 msgstr ""
 
@@ -488,6 +605,18 @@ msgid "Networks"
 msgstr ""
 
 msgid "Local networks whose devices are controlled."
+msgstr ""
+
+msgid "Statistics and daily limits"
+msgstr ""
+
+msgid "Counts how long and how much each device uses the internet. Needed for daily limits. Kept for 14 days, saved to flash once an hour."
+msgstr ""
+
+msgid "Activity threshold, KB per minute"
+msgstr ""
+
+msgid "A minute counts as internet use when the device sent and received at least this much. Background traffic of an idle phone stays below 100 KB; video, games and browsing are far above."
 msgstr ""
 
 msgid "Show device vendor"
@@ -526,7 +655,55 @@ msgstr ""
 msgid "Off: NetCurfew sees every connection."
 msgstr ""
 
+msgid "of %s"
+msgstr ""
+
+msgid "limit %s per device"
+msgstr ""
+
+msgid "Today"
+msgstr ""
+
+msgid "Per day"
+msgstr ""
+
+msgid "Last %d days"
+msgstr ""
+
+msgid "Today by hour"
+msgstr ""
+
+msgid "Device"
+msgstr ""
+
+msgid "Traffic today"
+msgstr ""
+
+msgid "Traffic, %d days"
+msgstr ""
+
+msgid "No data yet: statistics appear a few minutes after the devices use the internet."
+msgstr ""
+
+msgid "Statistics are turned off."
+msgstr ""
+
+msgid "A minute counts as internet use when a device sent and received at least %d KB in it; a group is active when any of its devices is. Traffic is counted on the router: up by device MAC, down by its IPv4 and IPv6 addresses."
+msgstr ""
+
+msgid "7 days"
+msgstr ""
+
+msgid "14 days"
+msgstr ""
+
+msgid "How long each group and device used the internet. Daily limits are set per group on the Schedules page."
+msgstr ""
+
 msgid "NetCurfew"
+msgstr ""
+
+msgid "Statistics"
 msgstr ""
 
 msgid "Settings"

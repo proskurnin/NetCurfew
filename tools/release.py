@@ -29,24 +29,19 @@ if len(sys.argv) == 3 and sys.argv[1] == '--notes':
     print('\n</details>\n')
     print('''## Install
 
-The packages are architecture-independent (`all`).
-
-**OpenWrt 25.12 and newer (apk):** copy both `.apk` files to `/tmp` on the router, then
+**From the signed package feed (recommended)** — the installer adds the feed and its public key, then installs the packages; later updates come with the package manager:
 
 ```sh
-apk update
-apk add --allow-untrusted /tmp/luci-app-netcurfew-*.apk /tmp/luci-i18n-netcurfew-ru-*.apk
+wget -qO- https://netcurfew.proskurnin.com/install.sh | sh
 ```
 
-**OpenWrt 23.05 / 24.10 (opkg):** copy both `.ipk` files to `/tmp`, then
+Update later: `apk update && apk upgrade luci-app-netcurfew luci-i18n-netcurfew-ru` (OpenWrt 25.12+) or `opkg update && opkg upgrade luci-app-netcurfew luci-i18n-netcurfew-ru` (23.05 / 24.10).
 
-```sh
-opkg update
-opkg install /tmp/luci-app-netcurfew_*.ipk /tmp/luci-i18n-netcurfew-ru_*.ipk
-```
-
-The Russian package is optional. Or use the one-line installer:
-`wget -qO- https://raw.githubusercontent.com/proskurnin/NetCurfew/main/install.sh | sh`
+**Or by hand from the files below** (architecture-independent, `all`). OpenWrt 25.12 and newer: copy both `.apk` files to `/tmp`, then
+`apk add --allow-untrusted /tmp/luci-app-netcurfew-*.apk /tmp/luci-i18n-netcurfew-ru-*.apk`.
+OpenWrt 23.05 / 24.10: copy both `.ipk` files to `/tmp`, then
+`opkg install /tmp/luci-app-netcurfew_*.ipk /tmp/luci-i18n-netcurfew-ru_*.ipk`.
+The Russian package is optional. Check the files against `SHA256SUMS`.
 
 Then open LuCI → Services → NetCurfew. Filtering is off until you enable it in Settings.''')
     sys.exit(0)

@@ -2,22 +2,48 @@
 	"admin/services/netcurfew": {
 		"title": "NetCurfew",
 		"order": 60,
-		"action": { "type": "firstchild" },
-		"depends": { "acl": [ "luci-app-netcurfew" ], "uci": { "netcurfew": true } }
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-netcurfew"
+			],
+			"uci": {
+				"netcurfew": true
+			}
+		}
 	},
 	"admin/services/netcurfew/overview": {
 		"title": "Devices",
 		"order": 10,
-		"action": { "type": "view", "path": "netcurfew/overview" }
+		"action": {
+			"type": "view",
+			"path": "netcurfew/overview"
+		}
 	},
 	"admin/services/netcurfew/schedules": {
 		"title": "Schedules",
 		"order": 20,
-		"action": { "type": "view", "path": "netcurfew/schedules" }
+		"action": {
+			"type": "view",
+			"path": "netcurfew/schedules"
+		}
+	},
+	"admin/services/netcurfew/stats": {
+		"title": "Statistics",
+		"order": 25,
+		"action": {
+			"type": "view",
+			"path": "netcurfew/stats"
+		}
 	},
 	"admin/services/netcurfew/settings": {
 		"title": "Settings",
 		"order": 30,
-		"action": { "type": "view", "path": "netcurfew/settings" }
+		"action": {
+			"type": "view",
+			"path": "netcurfew/settings"
+		}
 	}
 }

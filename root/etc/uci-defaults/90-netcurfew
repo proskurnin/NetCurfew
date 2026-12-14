@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs once after every install or upgrade of the package: the rpcd plugin and
+# the daemon keep the old code in memory until they are restarted.
+rm -f /tmp/luci-indexcache* /tmp/luci-modulecache/* 2>/dev/null
+/etc/init.d/rpcd restart 2>/dev/null
+/etc/init.d/netcurfew enabled && /etc/init.d/netcurfew restart 2>/dev/null
+exit 0

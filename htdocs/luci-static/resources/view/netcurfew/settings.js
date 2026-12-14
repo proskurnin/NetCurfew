@@ -38,6 +38,17 @@ return view.extend({
 		o.default = 'lan';
 		o.rmempty = false;
 
+		o = s.option(form.Flag, 'stats', _('Statistics and daily limits'),
+			_('Counts how long and how much each device uses the internet. Needed for daily limits. Kept for 14 days, saved to flash once an hour.'));
+		o.default = '1';
+		o.rmempty = false;
+
+		o = s.option(form.Value, 'activity_kb', _('Activity threshold, KB per minute'),
+			_('A minute counts as internet use when the device sent and received at least this much. Background traffic of an idle phone stays below 100 KB; video, games and browsing are far above.'));
+		o.placeholder = '100';
+		o.datatype = 'range(1,100000)';
+		o.depends('stats', '1');
+
 		o = s.option(form.Flag, 'vendor_lookup', _('Show device vendor'),
 			_('Looks up the vendor by MAC address in a local database.'));
 		o.default = '1';
@@ -58,6 +69,7 @@ return view.extend({
 			o.inputstyle = 'negative';
 			o.description = (off.hw ? _('Hardware flow offloading is on.') : _('Software flow offloading is on.')) + ' ' +
 				_('Accelerated connections bypass the firewall, NetCurfew included. NetCurfew reloads the firewall each time a device loses access, so its open connections are cut too.') +
+				' ' + _('Statistics and daily limits miss accelerated traffic too.') +
 				(off.flushed ? ' ' + _('Last reload: %s.').format(nc.stamp(off.flushed)) : '');
 			o.onclick = () => {
 				if (!confirm(_('Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay.')))

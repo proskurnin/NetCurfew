@@ -169,6 +169,49 @@ check "rpc rejects a bad target" test "$(rpc override '{ target: "x", id: "kids"
 check "rpc legacy set_device" test "$(rpc set_device "{ mac: '$MAC', blocked: true }")" = ok
 check "rpc legacy set_device off" test "$(rpc set_device "{ mac: '$MAC', blocked: false }")" = ok
 
+# --- traffic statistics and daily limits
+uci set netcurfew.@schedule[0].enabled='0'; uci set netcurfew.global.activity_kb='1'; uci commit netcurfew
+netcurfew sync
+check "counter sets present" sh -c "nft list set inet netcurfew cnt_up | grep -q '$MAC'"
+check "download counter by IP" sh -c "nft list set inet netcurfew cnt_dn4 | grep -q '10.77.0.2'"
+burst() { for _ in $(seq "$1"); do ip netns exec cli ping -c1 -W1 -s 1200 192.0.2.2 >/dev/null; done; }
+acct() { ucode -e "import * as core from 'netcurfew.core'; core.account(core.load_config(), time() + $1);"; }
+usage_of() { ucode -l fs -e "let u = json(fs.readfile('/tmp/netcurfew/usage.json')); let d = u.days[sort(keys(u.days))[-1]].d['$MAC']; print(d ? d.$1 : 0);"; }
+acct 0                                                  # first reading only sets the baseline
+burst 20
+acct 60
+check "active minute counted" test "$(usage_of m)" = 1
+check "upload bytes counted" test "$(usage_of u)" -gt 20000
+check "download bytes counted" test "$(usage_of n)" -gt 20000
+acct 61
+check "no extra minute within the same minute" test "$(usage_of m)" = 1
+acct 120
+check "idle minute not counted" test "$(usage_of m)" = 1
+# a ruleset change keeps the bytes counted so far
+before=$(usage_of u)
+burst 10
+uci set netcurfew_devices.d020000000002.label='Renamed'; uci commit netcurfew_devices
+netcurfew block kids 1; netcurfew clear kids
+acct 180
+check "bytes survive a table rebuild" test "$(usage_of u)" -gt $((before + 10000))
+
+uci set netcurfew.kids.limit_weekday='1'; uci set netcurfew.kids.limit_weekend='1'; uci set netcurfew.kids.limit_per='group'; uci commit netcurfew
+netcurfew sync
+check_not "group limit used up: offline" online
+st > /tmp/st.json
+check "status: reason limit" test "$(jq_dev reason)" = limit
+netcurfew extra kids 5
+check "extra time: online" online
+st > /tmp/st.json
+check "status: limit with extra" test "$(jq_grp kids limit.minutes)" = 6
+uci set netcurfew.kids.limit_per='device'; uci commit netcurfew
+netcurfew sync
+check "device limit counts the device: still online with extra" online
+uci delete netcurfew.kids.limit_weekday; uci delete netcurfew.kids.limit_weekend; uci commit netcurfew
+check "usage command" sh -c "netcurfew usage | grep -q '$MAC'"
+check "rpc stats" test "$(ucode -e "let o = loadfile('/usr/share/rpcd/ucode/luci.netcurfew')()['luci.netcurfew']; print(length(o.stats.call({ args: { days: 7 } }).days));")" = 7
+netcurfew sync
+
 # --- flow offloading: newly blocked devices make fw4 re-create its flowtable
 uci set netcurfew.@schedule[0].enabled='0'; uci commit netcurfew; netcurfew sync
 uci -q set firewall.@defaults[0].flow_offloading='1'; uci commit firewall
@@ -198,6 +241,7 @@ check "disabled: online" online
 check_not "disabled: no jump" sh -c "nft list chain inet netcurfew prerouting | grep -q 'jump check'"
 netcurfew stop
 check_not "stop removes the table" nft list table inet netcurfew
+check "stop saves usage to flash" grep -q "$MAC" /etc/netcurfew/usage.json
 
 echo
 if [ "$FAILS" = 0 ]; then echo "ALL PASSED"; else echo "$FAILS FAILED"; fi

@@ -101,7 +101,12 @@ function config(o) {
 	o ??= {};
 	return {
 		enabled: o.enabled ?? true, block_unassigned: o.block_unassigned ?? true, interfaces: ['lan'],
-		groups: { kids: { id: 'kids', title: 'Kids', icon: '' }, adults: { id: 'adults', title: 'Adults', icon: '' } },
+		stats: o.stats ?? false, activity_kb: 100,
+		groups: {
+			kids: { id: 'kids', title: 'Kids', icon: '', limit_per: o.per ?? 'device',
+				limit_weekday: o.weekday ?? 0, limit_weekend: o.weekend ?? 0 },
+			adults: { id: 'adults', title: 'Adults', icon: '', limit_per: 'device', limit_weekday: 0, limit_weekend: 0 },
+		},
 		group_order: ['kids', 'adults'],
 		schedules: o.schedules ?? [ sched({ name: 'Bedtime' }) ],
 		devices: {
@@ -119,6 +124,7 @@ let live = { ts: T(MON, 23), devices: {
 	[ADULT]: { mac: ADULT, ip: '192.168.1.121', online: true },
 	[RELAY]: { mac: RELAY, ip: '', online: true, relay: true },
 	[BEHIND]: { mac: BEHIND, ip: '192.168.1.161', online: true, via: RELAY },
+	[ADULT]: { mac: ADULT, ip: '192.168.1.121', online: true, ip6: ['fd00::121', '2001:db8::121'] },
 } };
 
 function ev(o, ctx) {
@@ -184,7 +190,9 @@ function save(name, r) {
 
 let r = rules();
 save('whitelist', r);
-ok('whitelist: hook', index(r.text, 'iifname { "br-lan" } fib daddr type unicast jump check') >= 0);
+ok('whitelist: hook', index(r.text, 'iifname { "br-lan" } fib daddr type unicast jump lan_out') >= 0);
+ok('whitelist: check from lan_out', match(r.text, /chain lan_out \{\n\t\tjump check\n\t\}/));
+ok('no counters without stats', index(r.text, '@cnt_up') < 0 && index(r.text, 'chain postrouting') < 0);
 ok('whitelist: verdicts', index(r.text, 'ether saddr @allowmac return\n\t\tip saddr . ether saddr @allow4 return\n\t\tcounter drop') >= 0);
 ok('whitelist: adult allowed by MAC', match(r.text, /set allowmac \{[^}]*a4:83:e7:41:0b:9f/));
 ok('whitelist: kid not allowed', !match(r.text, /set allowmac \{[^}]*3c:7c:3f:1a:22:51/));
@@ -204,7 +212,7 @@ ok('blacklist: unassigned not blocked', !match(r.text, /set blockmac \{[^}]*5e:c
 
 r = rules({ enabled: false });
 save('disabled', r);
-ok('disabled: no hook', index(r.text, 'jump check') < 0);
+ok('disabled: no hook', index(r.text, 'jump check') < 0 && index(r.text, 'jump lan_out') < 0);
 eq('disabled: nothing blocked', r.blocked, {});
 
 r = rules(null, null, ['br-lan', 'br-guest']);
@@ -214,6 +222,62 @@ ok('two networks', index(r.text, 'iifname { "br-lan", "br-guest" }') >= 0);
 r = rules({ schedules: [] }, null, []);
 save('no-interfaces', r);
 ok('no interfaces: no hook', index(r.text, 'jump check') < 0);
+
+// ---------------------------------------------------------------- counters
+
+r = rules({ stats: true });
+save('stats', r);
+ok('stats: upload by MAC', match(r.text, /set cnt_up \{ type ether_addr; counter; elements = \{[^}]*a4:83:e7:41:0b:9f/));
+ok('stats: upload behind relay', index(r.text, 'set cnt_up4 { type ipv4_addr . ether_addr; counter; elements = { 192.168.1.161 . 98:25:4a:6c:e0:31 }') >= 0);
+ok('stats: download IPv4', match(r.text, /set cnt_dn4 \{[^}]*192\.168\.1\.121/));
+ok('stats: download IPv6', match(r.text, /set cnt_dn6 \{[^}]*2001:db8::121, fd00::121/));
+ok('stats: relay not counted by MAC', !match(r.text, /set cnt_up \{[^}]*98:25:4a:6c:e0:31/));
+ok('stats: count after the verdict', match(r.text, /chain lan_out \{\n\t\tjump check\n\t\tether saddr @cnt_up\n\t\tip saddr \. ether saddr @cnt_up4\n\t\}/));
+ok('stats: download hook', index(r.text, 'type filter hook postrouting priority 300; policy accept;\n\t\toifname { "br-lan" } ip daddr @cnt_dn4') >= 0);
+eq('stats: map', [r.cntmap['cnt_up|' + ADULT], r.cntmap['cnt_up4|192.168.1.161 . ' + RELAY], r.cntmap['cnt_dn6|fd00::121'], r.cntmap['cnt_dn4|192.168.1.143']],
+	[ADULT, BEHIND, ADULT, KID]);
+
+r = rules({ stats: true, enabled: false });
+save('stats-only', r);
+ok('stats without filtering: counting, no verdicts', index(r.text, 'jump lan_out') >= 0 && index(r.text, 'jump check') < 0);
+eq('stats without filtering: nothing blocked', r.blocked, {});
+
+// ---------------------------------------------------------------- limits
+
+function lim(o, ctx, ts) {
+	return core.evaluate(config({ schedules: [], ...o }), live, { ts: ts ?? T(MON, 12), paused: 0, overrides: {}, offload: {}, usage: { d: {}, g: {} }, ...(ctx ?? {}) });
+}
+let used = (g, d) => ({ usage: { g: g ?? {}, d: d ?? {} } });
+
+e = lim({ weekday: 60, per: 'group' }, used({ kids: { m: 60 } }));
+eq('group limit used up', dev(e, KID), ['blocked', 'limit', T(TUE, 0)]);
+eq('group limit info', e.groups.kids.limit, { minutes: 60, extra: 0, per: 'group', used: 60, left: 0 });
+eq('group limit: other groups free', dev(e, ADULT), ['allowed', null, null]);
+e = lim({ weekday: 60, per: 'group' }, used({ kids: { m: 59 } }));
+eq('group limit not yet', dev(e, KID), ['allowed', null, null]);
+eq('device sees group left', e.devices[KID].limit, { minutes: 60, used: 59, left: 1, per: 'group' });
+e = lim({ weekday: 60, weekend: 0, per: 'group' }, used({ kids: { m: 500 } }), T(SAT, 12));
+eq('no weekend limit', dev(e, KID), ['allowed', null, null]);
+e = lim({ weekday: 60, weekend: 120, per: 'group' }, used({ kids: { m: 100 } }), T(SUN, 12));
+eq('weekend limit', [dev(e, KID), e.groups.kids.limit.left], [['allowed', null, null], 20]);
+
+e = lim({ weekday: 60 }, used(null, { [KID]: { m: 60 } }));
+eq('device limit used up', dev(e, KID), ['blocked', 'limit', T(TUE, 0)]);
+eq('device limit: sibling still has time', [dev(e, BEHIND), e.devices[BEHIND].limit.left], [['allowed', null, null], 60]);
+eq('device limit: group not blocked', e.groups.kids.blocked, false);
+
+e = lim({ weekday: 60, per: 'group' }, { ...used({ kids: { m: 60 } }), overrides: { 'b:kids': { date: '2026-12-14', minutes: 30 } } });
+eq('extra time', [dev(e, KID), e.groups.kids.limit.minutes, e.groups.kids.limit.left], [['allowed', null, null], 90, 30]);
+e = lim({ weekday: 60, per: 'group' }, { ...used({ kids: { m: 60 } }), paused: T(MON, 13) });
+eq('pause lifts group limit', dev(e, KID), ['allowed', 'pause', T(MON, 13)]);
+e = lim({ weekday: 60 }, { ...used(null, { [KID]: { m: 60 } }), paused: T(MON, 13) });
+eq('pause lifts device limit', dev(e, KID), ['allowed', 'pause', T(MON, 13)]);
+e = lim({ weekday: 60, per: 'group' }, { ...used({ kids: { m: 60 } }), overrides: { 'g:kids': { want: 'allow', until: T(MON, 14) } } });
+eq('group allow lifts limit', dev(e, KID), ['allowed', 'group_override', T(MON, 14)]);
+e = lim({ weekday: 60 }, { ...used(null, { [KID]: { m: 60 } }), overrides: { ['d:' + KID]: { want: 'allow', until: T(MON, 14) } } });
+eq('device allow lifts limit', dev(e, KID), ['allowed', 'override', T(MON, 14)]);
+e = core.evaluate(config({ weekday: 60, per: 'group' }), live, { ts: T(MON, 23), paused: 0, overrides: {}, offload: {}, usage: { g: { kids: { m: 60 } }, d: {} } });
+eq('schedule reported before limit', dev(e, KID), ['blocked', 'schedule', T(TUE, 7)]);
 
 printf('%d tests, %d failed\n', total, fails);
 exit(fails ? 1 : 0);

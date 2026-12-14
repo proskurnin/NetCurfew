@@ -140,6 +140,23 @@ return baseclass.extend({
 		return ts - now < 20 * 3600 ? this.time(ts) : this.date(ts) + ' ' + this.time(ts);
 	},
 
+	// 45 -> "45 min", 80 -> "1 h 20 min", 120 -> "2 h"
+	dur(min) {
+		min = Math.max(0, Math.round(min || 0));
+		const h = Math.floor(min / 60), m = min % 60;
+		if (!h) return _('%d min').format(m);
+		return m ? _('%d h %d min').format(h, m) : _('%d h').format(h);
+	},
+
+	// 1536 -> "1.5 KB" ... in the page language
+	bytes(n) {
+		const u = [ _('B'), _('KB'), _('MB'), _('GB'), _('TB') ];
+		let i = 0;
+		n = +n || 0;
+		while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+		return (i && n < 10 ? n.toFixed(1) : Math.round(n)) + ' ' + u[i];
+	},
+
 	groupName(g) {
 		if (!g) return UNASSIGNED_ICON + ' ' + _('Not assigned');
 		return (g.icon ? g.icon + ' ' : '') + (g.title || g.id);

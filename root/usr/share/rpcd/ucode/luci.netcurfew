@@ -68,6 +68,11 @@ return {
 				'' + (req.args.target ?? ''), '' + (req.args.id ?? ''), '' + (req.args.action ?? ''), req.args.minutes ?? 0)))
 		},
 
+		stats: {
+			args: { days: 7 },
+			call: (req) => core.stats(+(req.args.days ?? 7))
+		},
+
 		offload_disable: {
 			call: () => after_change(with_lock(() => core.offload_disable()))
 		},

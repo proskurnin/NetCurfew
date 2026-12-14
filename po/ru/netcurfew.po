@@ -31,6 +31,30 @@ msgstr "установлена"
 msgid "Could not load release notes."
 msgstr "Не удалось загрузить заметки о выпуске."
 
+msgid "%d min"
+msgstr "%d мин"
+
+msgid "%d h %d min"
+msgstr "%d ч %d мин"
+
+msgid "%d h"
+msgstr "%d ч"
+
+msgid "B"
+msgstr "Б"
+
+msgid "KB"
+msgstr "КБ"
+
+msgid "MB"
+msgstr "МБ"
+
+msgid "GB"
+msgstr "ГБ"
+
+msgid "TB"
+msgstr "ТБ"
+
 msgid "Not assigned"
 msgstr "Не разобранные"
 
@@ -94,6 +118,9 @@ msgstr "Без интернета: отключена вся группа"
 msgid "No internet: not assigned to a group"
 msgstr "Без интернета: устройство не в группе"
 
+msgid "No internet until %s: the daily limit is used up"
+msgstr "Без интернета до %s: дневной лимит исчерпан"
+
 msgid "No internet until %s (%s)"
 msgstr "Без интернета до %s (%s)"
 
@@ -115,6 +142,9 @@ msgstr "У группы интернет до %s"
 msgid "Schedules are paused until %s"
 msgstr "Расписания на паузе до %s"
 
+msgid "Used today %s of %s."
+msgstr "Сегодня использовано %s из %s."
+
 msgid "Hardware flow offloading is on."
 msgstr "Включено аппаратное ускорение пакетов (flow offloading)."
 
@@ -123,6 +153,9 @@ msgstr "Включено программное ускорение пакето�
 
 msgid "Accelerated connections bypass the firewall, NetCurfew included. Each time a device loses access NetCurfew reloads the firewall so its open connections are cut too. For exact results turn offloading off; on most home connections the difference in speed is not noticeable."
 msgstr "Ускоренные соединения идут в обход межсетевого экрана, а значит, и NetCurfew. Каждый раз, когда устройство лишается доступа, NetCurfew перезагружает межсетевой экран, чтобы оборвать и уже открытые соединения. Для точной работы ускорение лучше выключить: на большинстве домашних подключений разницы в скорости не заметно."
+
+msgid "Statistics and daily limits miss accelerated traffic too."
+msgstr "Статистика и дневные лимиты ускоренный трафик тоже не видят."
 
 msgid "Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay."
 msgstr "Выключить ускорение пакетов в настройках межсетевого экрана? Межсетевой экран перезагрузится, открытые соединения сохранятся."
@@ -211,6 +244,18 @@ msgstr "на 2 часа"
 msgid "until turned back on"
 msgstr "пока не включу"
 
+msgid "Add to today's limit"
+msgstr "Добавить к лимиту на сегодня"
+
+msgid "+15 minutes"
+msgstr "+15 минут"
+
+msgid "+30 minutes"
+msgstr "+30 минут"
+
+msgid "+1 hour"
+msgstr "+1 час"
+
 msgid "Back to the schedule"
 msgstr "Вернуть расписание"
 
@@ -223,6 +268,9 @@ msgstr "Без интернета до %s, отключено вручную"
 msgid "No internet until turned back on"
 msgstr "Без интернета, пока не включат"
 
+msgid "No internet until %s: the daily limit of %s is used up"
+msgstr "Без интернета до %s: дневной лимит %s исчерпан"
+
 msgid "Internet given until %s instead of \"%s\""
 msgstr "Интернет выдан до %s вместо «%s»"
 
@@ -234,6 +282,18 @@ msgstr "Пауза до %s, затем: %s"
 
 msgid "Internet is on"
 msgstr "Интернет есть"
+
+msgid "(+%s today)"
+msgstr "(+%s сегодня)"
+
+msgid "A minute counts when a device of the group really uses the internet."
+msgstr "Минута засчитывается, когда устройство группы действительно пользуется интернетом."
+
+msgid "Today %s of %s, %s left"
+msgstr "Сегодня %s из %s, осталось %s"
+
+msgid "Daily limit %s per device"
+msgstr "Дневной лимит %s на устройство"
 
 msgid "Turn off"
 msgstr "Отключить"
@@ -264,6 +324,12 @@ msgstr "без группы"
 
 msgid "group turned off"
 msgstr "группа отключена"
+
+msgid "limit used up"
+msgstr "лимит исчерпан"
+
+msgid "%s left today"
+msgstr "осталось %s"
 
 msgid "Forget this device"
 msgstr "Забыть устройство"
@@ -352,6 +418,33 @@ msgstr "вс"
 msgid "Use HH:MM, e.g. 21:30"
 msgstr "Формат ЧЧ:ММ, например 21:30"
 
+msgid "Minutes from 1 to 1440, or empty"
+msgstr "Минуты от 1 до 1440 или пусто"
+
+msgid "Mon–Fri %s"
+msgstr "пн–пт %s"
+
+msgid "Sat–Sun %s"
+msgstr "сб–вс %s"
+
+msgid "daily limit: %s"
+msgstr "дневной лимит: %s"
+
+msgid "Schedule"
+msgstr "Расписание"
+
+msgid "with a condition"
+msgstr "с условием"
+
+msgid "Week at a glance"
+msgstr "Неделя целиком"
+
+msgid "Red: no internet by schedule. Hatched: the schedule has a date range or a presence condition. Click a bar to edit its schedule."
+msgstr "Красным — время без интернета по расписанию. Штриховкой — расписания с диапазоном дат или условием присутствия. Нажмите на полосу, чтобы изменить её расписание."
+
+msgid "No enabled schedules yet."
+msgstr "Включённых расписаний пока нет."
+
 msgid "Use YYYY-MM-DD, e.g. 2027-06-01"
 msgstr "Формат ГГГГ-ММ-ДД, например 2027-06-01"
 
@@ -363,9 +456,6 @@ msgstr "Расписания"
 
 msgid "Add schedule"
 msgstr "Добавить расписание"
-
-msgid "Schedule"
-msgstr "Расписание"
 
 msgid "On"
 msgstr "Вкл."
@@ -475,6 +565,33 @@ msgstr "ID"
 msgid "Latin letters, digits and _; used in schedules."
 msgstr "Латинские буквы, цифры и _; используется в расписаниях."
 
+msgid "Daily limit"
+msgstr "Дневной лимит"
+
+msgid "Daily limit Mon–Fri, minutes"
+msgstr "Дневной лимит пн–пт, минут"
+
+msgid "How long the internet may be used per day. A minute counts when a device really uses the internet (see the activity threshold in Settings). Empty: no limit."
+msgstr "Сколько можно пользоваться интернетом в день. Минута засчитывается, когда устройство действительно пользуется интернетом (порог активности — в «Настройках»). Пусто — без лимита."
+
+msgid "no limit"
+msgstr "без лимита"
+
+msgid "Daily limit Sat–Sun, minutes"
+msgstr "Дневной лимит сб–вс, минут"
+
+msgid "The limit applies to"
+msgstr "Лимит считается"
+
+msgid "\"Each device\": every device of the group has its own daily time. \"The whole group\": all devices share it — make a group per child for one budget per child."
+msgstr "«Для каждого устройства» — у каждого устройства группы своё время на день. «На всю группу» — время общее для всех устройств; чтобы у каждого ребёнка был свой лимит на все его устройства, заведите по группе на ребёнка."
+
+msgid "each device"
+msgstr "для каждого устройства"
+
+msgid "the whole group"
+msgstr "на всю группу"
+
 msgid "Enable"
 msgstr "Включить"
 
@@ -492,6 +609,18 @@ msgstr "Сети"
 
 msgid "Local networks whose devices are controlled."
 msgstr "Локальные сети, устройства которых контролируются."
+
+msgid "Statistics and daily limits"
+msgstr "Статистика и дневные лимиты"
+
+msgid "Counts how long and how much each device uses the internet. Needed for daily limits. Kept for 14 days, saved to flash once an hour."
+msgstr "Считает, сколько времени и трафика каждое устройство проводит в интернете. Нужно для дневных лимитов. Хранится 14 дней, сохраняется во флеш-память раз в час."
+
+msgid "Activity threshold, KB per minute"
+msgstr "Порог активности, КБ в минуту"
+
+msgid "A minute counts as internet use when the device sent and received at least this much. Background traffic of an idle phone stays below 100 KB; video, games and browsing are far above."
+msgstr "Минута считается временем в интернете, если устройство передало и получило не меньше этого объёма. Фоновый трафик лежащего телефона обычно меньше 100 КБ; видео, игры и сайты — намного больше."
 
 msgid "Show device vendor"
 msgstr "Показывать производителя"
@@ -529,8 +658,56 @@ msgstr "Последняя перезагрузка: %s."
 msgid "Off: NetCurfew sees every connection."
 msgstr "Выключено: NetCurfew видит все соединения."
 
+msgid "of %s"
+msgstr "из %s"
+
+msgid "limit %s per device"
+msgstr "лимит %s на устройство"
+
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "Per day"
+msgstr "В среднем за день"
+
+msgid "Last %d days"
+msgstr "Последние %d дн."
+
+msgid "Today by hour"
+msgstr "Сегодня по часам"
+
+msgid "Device"
+msgstr "Устройство"
+
+msgid "Traffic today"
+msgstr "Трафик сегодня"
+
+msgid "Traffic, %d days"
+msgstr "Трафик за %d дн."
+
+msgid "No data yet: statistics appear a few minutes after the devices use the internet."
+msgstr "Данных пока нет: статистика появится через несколько минут после того, как устройства воспользуются интернетом."
+
+msgid "Statistics are turned off."
+msgstr "Статистика выключена."
+
+msgid "A minute counts as internet use when a device sent and received at least %d KB in it; a group is active when any of its devices is. Traffic is counted on the router: up by device MAC, down by its IPv4 and IPv6 addresses."
+msgstr "Минута считается временем в интернете, если устройство передало и получило за неё не меньше %d КБ; группа активна, когда активно любое её устройство. Трафик считается на роутере: исходящий — по MAC-адресу устройства, входящий — по его адресам IPv4 и IPv6."
+
+msgid "7 days"
+msgstr "7 дней"
+
+msgid "14 days"
+msgstr "14 дней"
+
+msgid "How long each group and device used the internet. Daily limits are set per group on the Schedules page."
+msgstr "Сколько времени каждая группа и каждое устройство провели в интернете. Дневные лимиты задаются для групп на вкладке «Расписания»."
+
 msgid "NetCurfew"
 msgstr "NetCurfew"
+
+msgid "Statistics"
+msgstr "Статистика"
 
 msgid "Settings"
 msgstr "Настройки"

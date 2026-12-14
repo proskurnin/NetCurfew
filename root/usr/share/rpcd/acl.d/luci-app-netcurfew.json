@@ -2,7 +2,7 @@
 	"luci-app-netcurfew": {
 		"description": "Grant access to NetCurfew",
 		"read": {
-			"ubus": { "luci.netcurfew": [ "status", "refresh", "version" ] },
+			"ubus": { "luci.netcurfew": [ "status", "refresh", "version", "stats" ] },
 			"uci": [ "netcurfew", "netcurfew_devices" ]
 		},
 		"write": {

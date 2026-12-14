@@ -20,7 +20,7 @@ import { cursor } from 'uci';
 
 // Keep in sync with PKG_VERSION in Makefile and the top entry of releases.json
 // (tools/release.py checks this).
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 
 const RUN = '/tmp/netcurfew';
 const STATE = '/etc/netcurfew';
@@ -86,6 +86,18 @@ function is_random(mac) {
 	return (hex(substr(mac, 0, 2)) & 2) != 0;
 }
 
+function clamp(v, lo, hi, dflt) {
+	if (v != v || type(v) != 'int' && type(v) != 'double') return dflt;
+	v = int(v);
+	return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function zeros(n) {
+	let a = [];
+	for (let i = 0; i < n; i++) push(a, 0);
+	return a;
+}
+
 function list(v) {
 	if (v == null) return [];
 	return type(v) == 'array' ? v : split('' + v, /\s+/);
@@ -104,6 +116,8 @@ export function load_config() {
 		block_unassigned: (g.block_unassigned ?? '1') == '1',
 		interfaces: length(list(g.interface)) ? list(g.interface) : ['lan'],
 		vendor_lookup: (g.vendor_lookup ?? '1') == '1',
+		stats: (g.stats ?? '1') == '1',
+		activity_kb: clamp(+(g.activity_kb ?? 100), 1, 100000, 100),
 		groups: {},
 		group_order: [],
 		schedules: [],
@@ -111,7 +125,12 @@ export function load_config() {
 	};
 
 	c.foreach('netcurfew', 'group', (s) => {
-		cfg.groups[s['.name']] = { id: s['.name'], title: s.title ?? s['.name'], icon: s.icon ?? '' };
+		cfg.groups[s['.name']] = {
+			id: s['.name'], title: s.title ?? s['.name'], icon: s.icon ?? '',
+			limit_weekday: clamp(+(s.limit_weekday ?? 0), 0, 1440, 0),
+			limit_weekend: clamp(+(s.limit_weekend ?? 0), 0, 1440, 0),
+			limit_per: s.limit_per == 'group' ? 'group' : 'device',
+		};
 		push(cfg.group_order, s['.name']);
 	});
 
@@ -241,6 +260,22 @@ function neighbours(devs) {
 	return out;
 }
 
+// Global IPv6 addresses per MAC, for traffic statistics.
+function neighbours6(devs) {
+	let out = {};
+	for (let line in split(sh('ip -6 neigh show 2>/dev/null'), '\n')) {
+		let t = filter(split(trim(line), ' '), x => x != '');
+		let di = index(t, 'dev'), li = index(t, 'lladdr');
+		if (length(t) < 5 || di < 0 || li < 0 || index(devs, t[di + 1]) < 0) continue;
+		if (match(t[0], /^fe80:/i) || t[length(t) - 1] == 'FAILED') continue;
+		let mac = normmac(t[li + 1]);
+		if (!mac) continue;
+		out[mac] ??= [];
+		if (length(out[mac]) < 8) push(out[mac], lc(t[0]));
+	}
+	return out;
+}
+
 // Collects devices, stores /tmp/netcurfew/live.json, registers new devices as unassigned.
 export function scan(cfg) {
 	ensure_dirs();
@@ -339,6 +374,9 @@ export function scan(cfg) {
 		devs[mac].last = seen[mac]?.last ?? 0;
 	}
 	writejson(RUN + '/vendor.json', vc);
+	let v6 = neighbours6(ifaces);
+	for (let mac in keys(v6))
+		if (devs[mac] && !devs[mac].relay) devs[mac].ip6 = v6[mac];
 	writejson(RUN + '/live.json', { ts: now, ifaces, devices: devs });
 	return devs;
 };
@@ -433,6 +471,7 @@ export function set_pause(minutes) {
 // Temporary decisions taken by hand, kept across reboots:
 //   "g:<group>"  { want: allow|block, until: ts (0 = until cleared), set: ts }
 //   "d:<mac>"    { want: allow|block, until: ts > 0, set: ts }
+//   "b:<group>"  { date: YYYY-MM-DD, minutes: N }   extra time for today's limit
 // A device blocked "until turned back on" is the `blocked` flag in
 // netcurfew_devices instead (shown as the manual on/off button).
 function read_overrides() {
@@ -444,8 +483,14 @@ export function load_overrides(ts) {
 	ts ??= time();
 	let out = {};
 	let o = read_overrides();
+	let today = now_parts(ts).date;
 	for (let k in keys(o)) {
 		let v = o[k];
+		if (substr(k, 0, 2) == 'b:') {
+			if (type(v) == 'object' && v.date == today && +v.minutes > 0)
+				out[k] = { date: v.date, minutes: +v.minutes };
+			continue;
+		}
 		if (type(v) != 'object' || (v.want != 'allow' && v.want != 'block')) continue;
 		let until = +(v.until ?? 0);
 		if (until && until <= ts) continue;
@@ -479,12 +524,12 @@ export function expire_overrides(cfg, ts) {
 	let raw = read_overrides();
 	let live = load_overrides(ts);
 	let gone = filter(keys(raw), k => !live[k] ||
-		(substr(k, 0, 2) == 'g:' && !cfg.groups[substr(k, 2)]));
+		(substr(k, 0, 2) != 'd:' && !cfg.groups[substr(k, 2)]));
 	if (!length(gone)) return false;
 	for (let k in gone) {
 		if (live[k])
 			delete live[k];
-		else
+		else if (substr(k, 0, 2) != 'b:')
 			system(['logger', '-t', 'netcurfew', `${target_name(cfg, k)}: ${raw[k]?.want ?? 'override'} ended, back to schedule`]);
 	}
 	save_overrides(live);
@@ -531,9 +576,121 @@ export function offload_disable() {
 
 // ---------------------------------------------------------------- decisions
 
+// ---------------------------------------------------------------- usage
+//
+// Each device is counted by its own nftables set elements (bytes up by MAC,
+// bytes down by IPv4/IPv6 address). Once a minute the bytes since the last
+// reading are turned into "active minutes": a device is active in a minute
+// when it moved at least activity_kb. A group is active when any of its
+// devices is. /tmp/netcurfew/usage.json is copied to /etc/netcurfew once an
+// hour and when the service stops.
+
+const USAGE_DAYS = 14;
+
+export function load_usage() {
+	let u = readjson(RUN + '/usage.json', null) ?? readjson(STATE + '/usage.json', null);
+	if (type(u) != 'object' || type(u.days) != 'object') u = { days: {} };
+	return u;
+};
+
+function save_usage(u, persist) {
+	ensure_dirs();
+	writejson(RUN + '/usage.json', u);
+	if (persist) {
+		writejson(STATE + '/usage.json', u);
+		fs.writefile(RUN + '/usage.saved', '' + time());
+	}
+}
+
+export function persist_usage() {
+	let u = readjson(RUN + '/usage.json', null);
+	if (u) save_usage(u, true);
+};
+
+// Byte counters of the live table: { "<set>|<element>": bytes }.
+function read_counters() {
+	let out = {};
+	let j;
+	try { j = json(sh('nft -j list table inet netcurfew 2>/dev/null')); } catch (e) { return out; }
+	for (let o in j?.nftables ?? []) {
+		let s = o.set;
+		if (!s || substr(s.name, 0, 4) != 'cnt_') continue;
+		for (let e in s.elem ?? []) {
+			let el = e?.elem;
+			if (type(el) != 'object') continue;
+			let v = el.val;
+			if (type(v) == 'object' && v.concat) v = join(' . ', v.concat);
+			out[s.name + '|' + v] = +(el.counter?.bytes ?? 0);
+		}
+	}
+	return out;
+}
+
+// Adds the bytes moved since the last reading to /tmp/netcurfew/acc.json
+// { ts, last: { key: bytes }, acc: { mac: [up, down] } }. With reset the next
+// reading starts from zero (the table is about to be replaced).
+function harvest(reset) {
+	let st = readjson(RUN + '/acc.json', null) ?? { ts: 0, last: {}, acc: {} };
+	let map = readjson(RUN + '/cntmap.json', {});
+	let cur = read_counters();
+	for (let k in keys(cur)) {
+		let mac = map[k];
+		if (!mac) continue;
+		let prev = st.last[k] ?? 0;
+		let d = cur[k] >= prev ? cur[k] - prev : cur[k];
+		if (!d) continue;
+		st.acc[mac] ??= [0, 0];
+		st.acc[mac][substr(k, 0, 6) == 'cnt_up' ? 0 : 1] += d;
+	}
+	st.last = reset ? {} : cur;
+	writejson(RUN + '/acc.json', st);
+	return st;
+}
+
+// Called by the daemon about once a minute: turns the collected bytes into
+// active minutes for today.
+export function account(cfg, ts) {
+	ts ??= time();
+	if (!cfg.stats) return;
+	let st = harvest(false);
+	if (ts - (st.ts ?? 0) < 50) return;   // DHCP events trigger extra ticks
+	let n = now_parts(ts - 30);            // the minute that just ended
+	let hour = int(n.min / 60);
+	let u = load_usage();
+	let day = (u.days[n.date] ??= { d: {}, g: {} });
+	let thr = cfg.activity_kb * 1024;
+	let active = {};
+	for (let mac in keys(st.acc)) {
+		let up = st.acc[mac][0], dn = st.acc[mac][1];
+		let r = (day.d[mac] ??= { m: 0, u: 0, n: 0, h: zeros(24) });
+		r.u += up;
+		r.n += dn;
+		if (up + dn >= thr && st.ts) {
+			r.m++;
+			r.h[hour]++;
+			let gid = cfg.devices[mac]?.group;
+			if (gid && cfg.groups[gid]) active[gid] = true;
+		}
+	}
+	for (let gid in keys(active)) {
+		let r = (day.g[gid] ??= { m: 0, h: zeros(24) });
+		r.m++;
+		r.h[hour]++;
+	}
+	let days = sort(keys(u.days));
+	while (length(days) > USAGE_DAYS) delete u.days[shift(days)];
+	st.acc = {};
+	st.ts = ts;
+	writejson(RUN + '/acc.json', st);
+	let saved = +(trim(fs.readfile(RUN + '/usage.saved') ?? '0'));
+	save_usage(u, ts - saved >= 3600);
+};
+
 export function context(ts) {
 	ts ??= time();
-	return { ts, paused: pause_until(ts), overrides: load_overrides(ts), offload: offload_info() };
+	let u = load_usage();
+	return { ts, paused: pause_until(ts), overrides: load_overrides(ts), offload: offload_info(),
+		usage: u.days[now_parts(ts).date] ?? { d: {}, g: {} } };
 };
 
 // Decides per group and per device: allowed / blocked, why and until when.
@@ -547,18 +704,33 @@ export function context(ts) {
 //   group "allow" override    allowed  (group_override)
 //   pause                     allowed  (pause)
 //   schedule                  blocked  (schedule)
+//   daily limit used up       blocked  (limit), for the group or the device
 export function evaluate(cfg, live, ctx) {
 	ctx ??= context();
 	let n = now_parts(ctx.ts);
 	let ov = ctx.overrides ?? {};
+	let usage = ctx.usage ?? { d: {}, g: {} };
+	let midnight = next_midnight(ctx.ts);
 	let groups = {};
 
 	for (let gid in cfg.group_order) {
+		let gc = cfg.groups[gid];
 		let o = ov['g:' + gid];
+		let base = n.weekend ? gc.limit_weekend : gc.limit_weekday;
+		let limit = null;
+		if (base > 0) {
+			let extra = ov['b:' + gid]?.minutes ?? 0;
+			limit = { minutes: base + extra, extra, per: gc.limit_per };
+			if (gc.limit_per == 'group') {
+				limit.used = usage.g?.[gid]?.m ?? 0;
+				limit.left = max(0, limit.minutes - limit.used);
+			}
+		}
 		groups[gid] = {
-			id: gid, title: cfg.groups[gid].title, icon: cfg.groups[gid].icon,
+			id: gid, title: gc.title, icon: gc.icon,
 			blocked: false, reason: null, until_ts: null, by: [], devices: 0,
 			sched: false, sched_until: null, override: o ? { want: o.want, until: o.until } : null,
+			limit, limit_hit: limit?.per == 'group' && limit.left == 0,
 		};
 	}
 
@@ -581,10 +753,12 @@ export function evaluate(cfg, live, ctx) {
 			g.blocked = true; g.reason = 'manual'; g.until_ts = g.override.until || null;
 		} else if (g.override?.want == 'allow') {
 			g.reason = 'override'; g.until_ts = g.override.until;
-		} else if (g.sched && ctx.paused) {
+		} else if ((g.sched || g.limit_hit) && ctx.paused) {
 			g.reason = 'pause'; g.until_ts = ctx.paused;
 		} else if (g.sched) {
 			g.blocked = true; g.reason = 'schedule'; g.until_ts = g.sched_until;
+		} else if (g.limit_hit) {
+			g.blocked = true; g.reason = 'limit'; g.until_ts = midnight;
 		}
 	}
 
@@ -599,7 +773,11 @@ export function evaluate(cfg, live, ctx) {
 		let o = ov['d:' + mac];
 		if (g) g.devices++;
 		let r = { state: 'allowed', reason: null, group: g ? d.group : '', until_ts: null,
-			override: o ? { want: o.want, until: o.until } : null };
+			override: o ? { want: o.want, until: o.until } : null, limit: null };
+		if (g?.limit) {
+			let used = g.limit.per == 'group' ? g.limit.used : (usage.d?.[mac]?.m ?? 0);
+			r.limit = { minutes: g.limit.minutes, used, left: max(0, g.limit.minutes - used), per: g.limit.per };
+		}
 		if (o?.want == 'allow') {
 			r.reason = 'override'; r.until_ts = o.until;
 		} else if (o?.want == 'block') {
@@ -612,6 +790,9 @@ export function evaluate(cfg, live, ctx) {
 			r.state = 'blocked'; r.reason = g.reason == 'manual' ? 'group' : g.reason; r.until_ts = g.until_ts;
 		} else if (g.reason) {
 			r.reason = g.reason == 'override' ? 'group_override' : g.reason; r.until_ts = g.until_ts;
+		} else if (r.limit?.per == 'device' && r.limit.left == 0) {
+			if (ctx.paused) { r.reason = 'pause'; r.until_ts = ctx.paused; }
+			else { r.state = 'blocked'; r.reason = 'limit'; r.until_ts = midnight; }
 		}
 		devices[mac] = r;
 	}
@@ -647,6 +828,31 @@ export function build_nft(cfg, ev, live, ifaces) {
 		}
 	}
 
+	// traffic counters for statistics and daily limits
+	let stats = cfg.stats && length(ifaces);
+	let up = {}, up4 = {}, dn4 = {}, dn6 = {}, cntmap = {};
+	let by_addr = (set, key, mac, online) => {
+		let k = set + '|' + key;
+		if (cntmap[k] && !online) return false;   // an IP reused by an online device wins
+		cntmap[k] = mac;
+		return true;
+	};
+	if (stats) {
+		for (let mac in sort(keys(ev.devices))) {
+			let l = live.devices[mac];
+			if (!l || relay[mac]) continue;
+			if (l.via) {
+				if (l.ip && by_addr('cnt_up4', l.ip + ' . ' + l.via, mac, l.online)) up4[l.ip + ' . ' + l.via] = true;
+			} else {
+				up[mac] = true;
+				cntmap['cnt_up|' + mac] = mac;
+			}
+			if (l.ip && by_addr('cnt_dn4', l.ip, mac, l.online)) dn4[l.ip] = true;
+			for (let a in l.ip6 ?? [])
+				if (by_addr('cnt_dn6', a, mac, l.online)) dn6[a] = true;
+		}
+	}
+
 	let rules = '';
 	let active = cfg.enabled && length(ifaces);
 	if (active) {
@@ -665,13 +871,23 @@ export function build_nft(cfg, ev, live, ifaces) {
 		'\tset blockmac { type ether_addr;' + elems(sort(keys(blockmac))) + ' }\n' +
 		'\tset block4 { type ipv4_addr . ether_addr;' + elems(sort(keys(block4))) + ' }\n' +
 		'\tset relay { type ether_addr;' + elems(sort(keys(relay))) + ' }\n' +
+		'\tset cnt_up { type ether_addr; counter;' + elems(sort(keys(up))) + ' }\n' +
+		'\tset cnt_up4 { type ipv4_addr . ether_addr; counter;' + elems(sort(keys(up4))) + ' }\n' +
+		'\tset cnt_dn4 { type ipv4_addr; counter;' + elems(sort(keys(dn4))) + ' }\n' +
+		'\tset cnt_dn6 { type ipv6_addr; counter;' + elems(sort(keys(dn6))) + ' }\n' +
 		'\tchain prerouting {\n\t\ttype filter hook prerouting priority raw - 10; policy accept;\n' +
-		(active ? `\t\tiifname ${iif} fib daddr type unicast jump check\n` : '') +
+		(active || stats ? `\t\tiifname ${iif} fib daddr type unicast jump lan_out\n` : '') +
+		'\t}\n' +
+		'\tchain lan_out {\n' +
+		(active ? '\t\tjump check\n' : '') +
+		(stats ? '\t\tether saddr @cnt_up\n\t\tip saddr . ether saddr @cnt_up4\n' : '') +
 		'\t}\n' +
 		'\tchain check {\n' + rules + '\t}\n' +
+		(stats ? '\tchain postrouting {\n\t\ttype filter hook postrouting priority 300; policy accept;\n' +
+			`\t\toifname ${iif} ip daddr @cnt_dn4\n\t\toifname ${iif} ip6 daddr @cnt_dn6\n\t}\n` : '') +
 		'}\n';
 
-	return { text, blocked: active ? blocked : {} };
+	return { text, blocked: active ? blocked : {}, cntmap };
 };
 
 export function sync(cfg, ctx) {
@@ -686,9 +902,11 @@ export function sync(cfg, ctx) {
 	let present = system('nft list table inet netcurfew >/dev/null 2>&1') == 0;
 	let ok = true;
 	if (prev != b.text || !present) {
+		if (present) harvest(true);   // keep the bytes counted by the table being replaced
 		fs.writefile(RUN + '/rules.nft.new', b.text);
 		if (system(`nft -f ${RUN}/rules.nft.new 2>${RUN}/nft.err`) == 0) {
 			fs.rename(RUN + '/rules.nft.new', RUN + '/rules.nft');
+			writejson(RUN + '/cntmap.json', b.cntmap);
 		} else {
 			ok = false;
 			fs.unlink(RUN + '/rules.nft');
@@ -709,6 +927,8 @@ export function sync(cfg, ctx) {
 };
 
 export function remove_rules() {
+	if (fs.access(RUN + '/rules.nft')) harvest(true);
+	persist_usage();
 	system('nft delete table inet netcurfew >/dev/null 2>&1');
 	fs.unlink(RUN + '/rules.nft');
 	fs.unlink(RUN + '/blocked.json');
@@ -727,7 +947,7 @@ function group_out(g, enabled) {
 	return {
 		id: g.id, title: g.title, icon: g.icon, devices: g.devices,
 		blocked: enabled && g.blocked, reason: g.reason, until_ts: g.until_ts, by: g.by,
-		scheduled: g.sched, schedule_until: g.sched_until, override: g.override,
+		scheduled: g.sched, schedule_until: g.sched_until, override: g.override, limit: g.limit,
 	};
 }
 
@@ -750,7 +970,8 @@ export function status(cfg, r) {
 			via: l.via ?? '', relay: !!l.relay,
 			first: l.first ?? d.added ?? 0, last: l.last ?? 0,
 			blocked: cfg.enabled && e.state == 'blocked', reason: cfg.enabled ? e.reason : null,
-			manual: !!d.blocked, override: e.override, until_ts: e.until_ts,
+			manual: !!d.blocked, override: e.override, until_ts: e.until_ts, limit: e.limit,
+			today: r.ctx.usage?.d?.[mac] ? { minutes: r.ctx.usage.d[mac].m, up: r.ctx.usage.d[mac].u, down: r.ctx.usage.d[mac].n } : null,
 			schedules: (g && g.sched) ? g.by : [],
 		});
 	}
@@ -758,11 +979,40 @@ export function status(cfg, r) {
 	return {
 		version: VERSION, now: r.ctx.ts, enabled: cfg.enabled, block_unassigned: cfg.block_unassigned,
 		paused_until: ev.paused, scanned: live.ts, dropped: dropped(), ok: r.ok,
-		offload: r.ctx.offload,
+		offload: r.ctx.offload, stats: cfg.stats, activity_kb: cfg.activity_kb,
 		groups: map(cfg.group_order, gid => group_out(ev.groups[gid], cfg.enabled)),
 		schedules: map(cfg.schedules, s => ({ id: s.id, name: s.name, enabled: s.enabled, active: s.active })),
 		devices, oui: oui_info(),
 	};
+};
+
+// Usage for the last `days` days (today included), with names for the views.
+export function stats(days) {
+	days = clamp(days, 1, USAGE_DAYS, 7);
+	let cfg = load_config();
+	let u = load_usage();
+	let live = readjson(RUN + '/live.json', { ts: 0, devices: {} });
+	let ts = time();
+	let out = {}, list = [];
+	for (let i = days - 1; i >= 0; i--) {
+		let d = now_parts(at_day(ts, -i, 12 * 60)).date;
+		push(list, d);
+		out[d] = u.days[d] ?? { d: {}, g: {} };
+	}
+	let macs = {};
+	for (let d in list) for (let mac in keys(out[d].d)) macs[mac] = true;
+	let devices = map(sort(keys(macs)), mac => ({
+		mac, label: cfg.devices[mac]?.label ?? '', group: cfg.devices[mac]?.group ?? '',
+		hostname: live.devices[mac]?.hostname ?? '',
+	}));
+	let n = now_parts(ts);
+	let groups = map(cfg.group_order, gid => {
+		let g = cfg.groups[gid];
+		return { id: gid, title: g.title, icon: g.icon, limit_per: g.limit_per,
+			limit_weekday: g.limit_weekday, limit_weekend: g.limit_weekend };
+	});
+	return { version: VERSION, now: ts, today: n.date, enabled: cfg.stats, activity_kb: cfg.activity_kb,
+		days: list, usage: out, devices, groups };
 };
 
 // ---------------------------------------------------------------- edits
@@ -831,6 +1081,7 @@ const MAX_MINUTES = 10080;  // a week
 //   action allow  minutes > 0: for that long; -1: until the current schedule window ends
 //   action block  minutes > 0: for that long; 0: until cleared
 //   action clear  back to the schedule (also undoes the manual off button)
+//   action bonus  (group) minutes > 0 added to today's limit
 export function set_override(target, id, action, minutes) {
 	let cfg = load_config();
 	let ts = time();
@@ -872,6 +1123,14 @@ export function set_override(target, id, action, minutes) {
 		}
 		ov[key] = { want: 'allow', until, set: ts };
 		what = 'internet allowed until ' + strtime(until);
+	} else if (action == 'bonus') {
+		if (target != 'group') return { error: 'extra time is given to a group' };
+		if (minutes <= 0 || minutes > 1440) return { error: 'minutes must be 1..1440' };
+		let today = now_parts(ts).date;
+		let b = ov['b:' + id];
+		ov['b:' + id] = { date: today, minutes: (b?.date == today ? b.minutes : 0) + minutes };
+		what = `+${minutes} min to today's limit`;
+		key = 'g:' + id;
 	} else if (action == 'block') {
 		if (minutes == -1) return { error: 'block needs a duration or 0' };
 		if (target == 'device' && minutes == 0) {

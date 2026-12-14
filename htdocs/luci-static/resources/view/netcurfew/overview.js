@@ -88,6 +88,8 @@ const LAYOUT = [
 
 function untilText(ts) { return nc.until(ts, nowSrv()); }
 
+function dur(min) { return nc.dur(min); }
+
 function statusText(d) {
 	const u = d.until_ts ? untilText(d.until_ts) : '';
 	if (d.blocked) {
@@ -95,6 +97,7 @@ function statusText(d) {
 		case 'manual': return u ? _('No internet until %s: turned off by hand').format(u) : _('No internet: turned off manually');
 		case 'group': return u ? _('No internet until %s: the whole group is turned off').format(u) : _('No internet: the whole group is turned off');
 		case 'unassigned': return _('No internet: not assigned to a group');
+		case 'limit': return _('No internet until %s: the daily limit is used up').format(u);
 		}
 		const by = (d.schedules || []).join(', ');
 		return u ? _('No internet until %s (%s)').format(u, by) : _('No internet (%s)').format(by);
@@ -103,6 +106,7 @@ function statusText(d) {
 	if (d.reason == 'override') return on + '. ' + _('Internet given by hand until %s').format(u);
 	if (d.reason == 'group_override') return on + '. ' + _('The group has internet until %s').format(u);
 	if (d.reason == 'pause') return on + '. ' + _('Schedules are paused until %s').format(u);
+	if (d.limit) return on + '. ' + _('Used today %s of %s.').format(dur(d.limit.used), dur(d.limit.minutes));
 	return on;
 }
 
@@ -112,6 +116,7 @@ function offloadWarning() {
 	return E('div', { class: 'alert-message warning', style: 'margin:8px 0 4px' }, [
 		E('strong', {}, T(off.hw ? _('Hardware flow offloading is on.') : _('Software flow offloading is on.'))), ' ',
 		_('Accelerated connections bypass the firewall, NetCurfew included. Each time a device loses access NetCurfew reloads the firewall so its open connections are cut too. For exact results turn offloading off; on most home connections the difference in speed is not noticeable.'),
+		' ' + _('Statistics and daily limits miss accelerated traffic too.'),
 		' ',
 		E('button', { class: 'cbi-button cbi-button-action', style: 'margin-left:6px', click: ev => {
 			if (!confirm(_('Turn off flow offloading in the firewall settings? The firewall is reloaded, open connections stay.')))
@@ -213,6 +218,17 @@ function offItems(target, id) {
 	];
 }
 
+function extraItems(g) {
+	if (!g.limit) return [];
+	return [
+		'-',
+		{ title: _('Add to today\'s limit') },
+		{ label: _('+15 minutes'), click: () => override('group', g.id, 'bonus', 15) },
+		{ label: _('+30 minutes'), click: () => override('group', g.id, 'bonus', 30) },
+		{ label: _('+1 hour'), click: () => override('group', g.id, 'bonus', 60) },
+	];
+}
+
 function backItem(target, id) {
 	return { label: '↺ ' + _('Back to the schedule'), click: () => override(target, id, 'clear', 0) };
 }
@@ -225,6 +241,8 @@ function groupState(g) {
 	if (!st.enabled) return [ 'nc-g-idle', _('Filtering is off') ];
 	if (g.blocked && g.reason == 'manual')
 		return [ 'nc-g-off', u ? _('No internet until %s, turned off by hand').format(u) : _('No internet until turned back on') ];
+	if (g.blocked && g.reason == 'limit')
+		return [ 'nc-g-off', _('No internet until %s: the daily limit of %s is used up').format(u, dur(g.limit.minutes)) ];
 	if (g.blocked)
 		return [ 'nc-g-off', u ? _('No internet until %s (%s)').format(u, by) : _('No internet (%s)').format(by) ];
 	if (g.reason == 'override')
@@ -232,6 +250,20 @@ function groupState(g) {
 	if (g.reason == 'pause')
 		return [ 'nc-g-temp', _('Pause until %s, then: %s').format(u, by) ];
 	return [ 'nc-g-on', _('Internet is on') ];
+}
+
+function limitLine(g) {
+	const l = g.limit;
+	if (!l) return '';
+	const extra = l.extra ? ' ' + _('(+%s today)').format(dur(l.extra)) : '';
+	if (l.per == 'group') {
+		const pct = Math.min(100, Math.round(l.used / l.minutes * 100));
+		return E('div', { class: 'nc-g-limit', title: _('A minute counts when a device of the group really uses the internet.') }, [
+			E('div', {}, T(_('Today %s of %s, %s left').format(dur(l.used), dur(l.minutes), dur(l.left)) + extra)),
+			E('div', { class: 'nc-bar' }, [ E('div', { class: pct >= 100 ? 'nc-bar-full' : (pct >= 80 ? 'nc-bar-warn' : ''), style: 'width:' + pct + '%' }) ])
+		]);
+	}
+	return E('div', { class: 'nc-g-limit' }, T(_('Daily limit %s per device').format(dur(l.minutes)) + extra));
 }
 
 function renderGroups() {
@@ -242,8 +274,8 @@ function renderGroups() {
 		const actions = [];
 		if (st.enabled) {
 			const items = g.blocked
-				? [ ...giveItems('group', g.id, g.reason == 'schedule' ? g.until_ts : null) ]
-				: [ ...offItems('group', g.id) ];
+				? [ ...giveItems('group', g.id, g.reason == 'schedule' ? g.until_ts : null), ...extraItems(g) ]
+				: [ ...offItems('group', g.id), ...extraItems(g) ];
 			if (g.override) items.push('-', backItem('group', g.id));
 			const btn = E('button', {
 				class: 'cbi-button ' + (g.blocked ? 'cbi-button-positive' : 'cbi-button-negative'),
@@ -260,6 +292,7 @@ function renderGroups() {
 				E('span', { class: 'nc-g-count', title: _('Devices') }, T(String(g.devices || 0)))
 			]),
 			E('div', { class: 'nc-g-state' }, T(text)),
+			limitLine(g),
 			E('div', { class: 'nc-g-act' }, actions)
 		]);
 	}));
@@ -341,6 +374,10 @@ function renderRow(d) {
 		stSub = sub(_('no group'));
 	else if (d.blocked && d.reason == 'group')
 		stSub = sub(_('group turned off'));
+	if (d.blocked && d.reason == 'limit')
+		stSub = sub(_('limit used up'));
+	else if (!stSub && d.limit && !d.blocked)
+		stSub = E('div', { class: 'nc-sub' + (d.limit.left <= 15 ? ' nc-low' : '') }, T(_('%s left today').format(dur(d.limit.left))));
 
 	const del = E('button', { class: 'cbi-button cbi-button-remove', title: _('Forget this device'), click: () => {
 		if (!confirm(_('Forget device %s? If it connects again it will appear as unassigned.').format(d.mac.toUpperCase())))
@@ -484,6 +521,12 @@ return view.extend({
 			'#netcurfew-devices input.cbi-input-text { width: 100%; min-width: 7em; max-width: 13em; box-sizing: border-box; }',
 			'#netcurfew-devices select { width: 100%; min-width: 8em; max-width: 15em; }',
 			'#netcurfew-devices td.nc-given .nc-sub { color: #c80; }',
+			'#netcurfew-devices .nc-sub.nc-low { color: #c80; font-weight: 600; }',
+			'.nc-g-limit { font-size: 90%; color: #555; }',
+			'.nc-bar { height: 6px; background: #e8eaef; border-radius: 3px; margin-top: 4px; overflow: hidden; }',
+			'.nc-bar > div { height: 100%; background: #2a2; }',
+			'.nc-bar > .nc-bar-warn { background: #e69500; }',
+			'.nc-bar > .nc-bar-full { background: #c00; }',
 			'#netcurfew-groups { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 6px; }',
 			'.nc-g { flex: 1 1 15em; max-width: 24em; border: 1px solid #dde1e8; border-left-width: 4px; border-radius: 6px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }',
 			'.nc-g-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }',
@@ -491,7 +534,7 @@ return view.extend({
 			'.nc-g-count { color: #888; font-size: 90%; }',
 			'.nc-g-count::before { content: "📱 "; }',
 			'.nc-g-state { min-height: 2.4em; font-size: 92%; }',
-			'.nc-g-act { display: flex; gap: 6px; flex-wrap: wrap; }',
+			'.nc-g-act { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }',
 			'.nc-g-on { border-left-color: #2a2; } .nc-g-on .nc-g-state { color: #1d8f3f; }',
 			'.nc-g-off { border-left-color: #c00; } .nc-g-off .nc-g-state { color: #b52b27; font-weight: 600; }',
 			'.nc-g-temp { border-left-color: #e69500; } .nc-g-temp .nc-g-state { color: #a86b00; font-weight: 600; }',
