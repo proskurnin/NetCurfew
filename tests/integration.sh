@@ -162,6 +162,24 @@ ip netns exec cli ip link set c0 address 02:00:00:00:00:99
 check_not "brand new device: offline before the scan" online
 ip netns exec cli ip link set c0 address $MAC
 check "known again: online" online
+# behind a dual-band MAC-translating repeater: the same client arrives with
+# either relay MAC and the repeater may switch at any moment (Baz/RE3000 19.12)
+RA=02:00:00:00:0a:01; RB=02:00:00:00:0b:01
+printf '{"ts":%s,"ifaces":["lan0"],"devices":{"%s":{"mac":"%s","ip":"10.77.0.2","hostname":"client","online":true,"via":"%s"},"%s":{"mac":"%s","ip":"","online":true,"relay":true},"%s":{"mac":"%s","ip":"","online":true,"relay":true}}}' \
+	"$(date +%s)" "$MAC" "$MAC" "$RA" "$RA" "$RA" "$RB" "$RB" > /tmp/netcurfew/live.json
+netcurfew sync
+ip netns exec cli ip link set c0 address $RA
+check "relay: known client via relay MAC A online" online
+ip netns exec cli ip link set c0 address $RB
+check "relay: same client after switch to relay MAC B online" online
+uci set netcurfew.@schedule[0].enabled='1'; uci commit; netcurfew sync
+check_not "relay: blocked client offline via relay MAC B" online
+ip netns exec cli ip link set c0 address $RA
+check_not "relay: blocked client offline via relay MAC A" online
+uci set netcurfew.@schedule[0].enabled='0'; uci commit
+ip netns exec cli ip link set c0 address $MAC
+live; netcurfew sync
+check "relay test cleaned up: online" online
 uci set netcurfew.@schedule[0].enabled='1'; uci commit
 
 # --- errors are reported
