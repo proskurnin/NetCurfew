@@ -52,6 +52,22 @@ packet path (see below). If the status is wrong, check the configuration.
 - **Wrong time.** Schedules use the router's local time:
   `date`, *System → System → Timezone*, NTP.
 
+## A device has DNS but no internet (for minutes, then fine again)
+
+The router answers it (DNS, ping to the router work), but new connections to
+the internet hang: SYN without a reply. Check NetCurfew first, before proxies
+or the service itself.
+
+- Behind a MAC-translating repeater? `ip neigh show <ip>` shows the repeater's
+  MAC. The pair must be in the allow set:
+  `nft list set inet netcurfew known4 | grep <ip>` — the IP with the MAC from
+  `ip neigh`. Up to 1.4.0 only the MAC of the last scan was there, and a
+  dual-band repeater that switched its backhaul band cut the client for up to
+  10 minutes. Fixed in 1.4.1: the IP is paired with every relay MAC.
+- Drops of the rules since the last change of the rules:
+  `nft list chain inet netcurfew lan` (counters).
+- `netcurfew tick` rescans now; if that brings the device back, it was this.
+
 ## Everyone lost internet
 
 ```sh
