@@ -2,6 +2,16 @@
 
 Generated from `htdocs/luci-static/resources/netcurfew/releases.json` by `tools/release.py`.
 
+## 1.4.1 — 2026-12-19
+
+- Fix: a device behind a dual-band repeater could lose the internet for up to 10 minutes. Such a repeater forwards a client with either of its two relay MACs and may switch between them at any moment; NetCurfew now accepts the client with every relay MAC of the repeater (and blocks it with every one), instead of only the MAC seen at the last scan.
+
+<details><summary>По-русски</summary>
+
+- Исправлено: устройство за двухдиапазонным репитером могло терять интернет до 10 минут. Такой репитер пересылает трафик клиента то с одного, то с другого своего MAC (при смене диапазона связи с роутером). Теперь NetCurfew узнаёт клиента с любым MAC репитера (и блокирует тоже с любым), а не только с тем, что был при последнем сканировании.
+
+</details>
+
 ## 1.4.0 — 2026-12-14
 
 - Light on the router. When nothing is restricted there are no firewall rules at all. When something is, a device with internet costs one set lookup per packet: the forwarding speed stays as without NetCurfew.

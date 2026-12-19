@@ -20,7 +20,7 @@ import { cursor } from 'uci';
 
 // Keep in sync with PKG_VERSION in Makefile and the top entry of releases.json
 // (tools/release.py checks this).
-export const VERSION = '1.4.0';
+export const VERSION = '1.4.1';
 
 const RUN = '/tmp/netcurfew';
 // Flash is written rarely: device history and statistics every 6 hours, on a
@@ -840,16 +840,26 @@ export function build_nft(cfg, ev, live, ifaces) {
 	let active = cfg.enabled && length(ifaces);
 	let block = {}, block4 = {}, known = {}, known4 = {}, blocked = {};
 	let relay_blocked = false;
+	// A dual-band repeater forwards a client with either of its relay MACs and may
+	// switch between them at any moment (backhaul band change). Pair the IP with
+	// every relay MAC, otherwise the client loses new connections (known4) or
+	// escapes its block (block4) until the next scan.
+	let pairs = (l) => {
+		if (!l.via || !l.ip) return [];
+		let vias = { [l.via]: true };
+		for (let r in keys(relay)) vias[r] = true;
+		return map(keys(vias), v => l.ip + ' . ' + v);
+	};
 	if (active) {
 		for (let mac in keys(relay)) known[mac] = true;
 		for (let mac in keys(ev.devices)) {
 			let l = live.devices[mac] ?? {};
 			if (!relay[mac]) known[mac] = true;
-			if (l.via && l.ip) known4[l.ip + ' . ' + l.via] = true;
+			for (let k in pairs(l)) known4[k] = true;
 			if (ev.devices[mac].state != 'blocked') continue;
 			blocked[mac] = true;
 			if (!relay[mac]) block[mac] = true;
-			if (l.via && l.ip) block4[l.ip + ' . ' + l.via] = true;
+			for (let k in pairs(l)) block4[k] = true;
 			if (l.via) relay_blocked = true;
 		}
 	}

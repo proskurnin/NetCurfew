@@ -205,6 +205,23 @@ ok('whitelist: new device behind relay caught',
 	index(r.text, 'ct state new ether saddr @relay ip saddr . ether saddr != @known4 fib daddr type unicast counter drop') >= 0);
 eq('blocked map', sort(keys(r.blocked)), sort([KID, KID2, NEW, RELAY, BEHIND]));
 
+// dual-band repeater: the same client may arrive with either relay MAC
+{
+	const RELAY2 = '9a:25:4a:6c:e0:31';
+	let live2 = { ts: live.ts, devices: { ...live.devices,
+		[RELAY2]: { mac: RELAY2, ip: '', online: true, relay: true } } };
+	let cfg2 = config();
+	let x2 = core.evaluate(cfg2, live2, { ts: T(MON, 23), paused: 0, overrides: {}, offload: {} });
+	let r2 = core.build_nft(cfg2, x2, live2, ['br-lan']);
+	save('dual-relay', r2);
+	ok('dual relay: known4 has the client with both relay MACs',
+		match(r2.text, /set known4 \{[^}]*192\.168\.1\.161 \. 98:25:4a:6c:e0:31/) &&
+		match(r2.text, /set known4 \{[^}]*192\.168\.1\.161 \. 9a:25:4a:6c:e0:31/));
+	ok('dual relay: block4 has the blocked client with both relay MACs',
+		match(r2.text, /set block4 \{[^}]*192\.168\.1\.161 \. 98:25:4a:6c:e0:31/) &&
+		match(r2.text, /set block4 \{[^}]*192\.168\.1\.161 \. 9a:25:4a:6c:e0:31/));
+}
+
 r = rules(null, { overrides: { 'g:kids': { want: 'allow', until: T(TUE, 1) } } });
 save('relay-allowed', r);
 ok('relay allowed: no IPv4 rule behind relay', index(r.text, 'block4') < 0);

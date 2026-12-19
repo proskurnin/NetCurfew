@@ -1,6 +1,18 @@
 {
 	"releases": [
 		{
+			"version": "1.4.1",
+			"date": "2026-12-19",
+			"notes": {
+				"en": [
+					"Fix: a device behind a dual-band repeater could lose the internet for up to 10 minutes. Such a repeater forwards a client with either of its two relay MACs and may switch between them at any moment; NetCurfew now accepts the client with every relay MAC of the repeater (and blocks it with every one), instead of only the MAC seen at the last scan."
+				],
+				"ru": [
+					"Исправлено: устройство за двухдиапазонным репитером могло терять интернет до 10 минут. Такой репитер пересылает трафик клиента то с одного, то с другого своего MAC (при смене диапазона связи с роутером). Теперь NetCurfew узнаёт клиента с любым MAC репитера (и блокирует тоже с любым), а не только с тем, что был при последнем сканировании."
+				]
+			}
+		},
+		{
 			"version": "1.4.0",
 			"date": "2026-12-14",
 			"notes": {
