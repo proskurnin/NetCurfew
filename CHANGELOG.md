@@ -2,6 +2,16 @@
 
 Generated from `htdocs/luci-static/resources/netcurfew/releases.json` by `tools/release.py`.
 
+## 1.4.2 — 2026-12-19
+
+- Fix: a device behind a repeater could get no internet after the router gave it the IP that a blocked device used before. The blocked device, now offline, kept its old IP in the rules and blocked the new holder of that IP. The current holder of an IP (online, or holding the DHCP lease) now owns it; an old record no longer blocks anyone.
+
+<details><summary>По-русски</summary>
+
+- Исправлено: устройство за репитером могло остаться без интернета, если роутер выдал ему IP, которым раньше пользовалось заблокированное устройство. Заблокированное устройство было уже офлайн, но его старый IP оставался в правилах и блокировал нового владельца адреса. Теперь IP принадлежит тому, кто им пользуется сейчас (онлайн или с действующей арендой DHCP); старая запись больше никого не блокирует.
+
+</details>
+
 ## 1.4.1 — 2026-12-19
 
 - Fix: a device behind a dual-band repeater could lose the internet for up to 10 minutes. Such a repeater forwards a client with either of its two relay MACs and may switch between them at any moment; NetCurfew now accepts the client with every relay MAC of the repeater (and blocks it with every one), instead of only the MAC seen at the last scan.

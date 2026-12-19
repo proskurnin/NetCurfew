@@ -222,6 +222,29 @@ eq('blocked map', sort(keys(r.blocked)), sort([KID, KID2, NEW, RELAY, BEHIND]));
 		match(r2.text, /set block4 \{[^}]*192\.168\.1\.161 \. 9a:25:4a:6c:e0:31/));
 }
 
+// an IP that a blocked offline device used is reissued to another device behind
+// the repeater: the stale address must not block the new holder
+{
+	const PHONE = 'f6:7b:31:0a:2f:cb';
+	let cfg3 = config();
+	cfg3.devices[PHONE] = { mac: PHONE, label: 'Phone', group: 'adults', blocked: false };
+	let mk = (phone) => ({ ts: live.ts, devices: { ...live.devices,
+		[BEHIND]: { mac: BEHIND, ip: '192.168.1.161', online: false, via: RELAY },
+		[PHONE]: { mac: PHONE, ip: '192.168.1.161', via: RELAY, ...phone } } });
+	for (let c in [ [ 'online', { online: true } ], [ 'leased, asleep', { online: false, lease: true } ] ]) {
+		let live3 = mk(c[1]);
+		let x3 = core.evaluate(cfg3, live3, { ts: T(MON, 23), paused: 0, overrides: {}, offload: {} });
+		let r3 = core.build_nft(cfg3, x3, live3, ['br-lan']);
+		ok('reused IP (' + c[0] + '): not in block4', !match(r3.text, /set block4 \{[^}]*192\.168\.1\.161 /));
+		ok('reused IP (' + c[0] + '): new holder in known4', match(r3.text, /set known4 \{[^}]*192\.168\.1\.161 \. 98:25:4a:6c:e0:31/));
+	}
+	// nobody else holds the address: the offline blocked device keeps its block
+	let live4 = { ts: live.ts, devices: { ...live.devices, [BEHIND]: { mac: BEHIND, ip: '192.168.1.161', online: false, via: RELAY } } };
+	let x4 = core.evaluate(cfg3, live4, { ts: T(MON, 23), paused: 0, overrides: {}, offload: {} });
+	ok('offline blocked device keeps block4 when its IP is free',
+		match(core.build_nft(cfg3, x4, live4, ['br-lan']).text, /set block4 \{[^}]*192\.168\.1\.161 \. 98:25:4a:6c:e0:31/));
+}
+
 r = rules(null, { overrides: { 'g:kids': { want: 'allow', until: T(TUE, 1) } } });
 save('relay-allowed', r);
 ok('relay allowed: no IPv4 rule behind relay', index(r.text, 'block4') < 0);

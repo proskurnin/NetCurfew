@@ -20,7 +20,7 @@ import { cursor } from 'uci';
 
 // Keep in sync with PKG_VERSION in Makefile and the top entry of releases.json
 // (tools/release.py checks this).
-export const VERSION = '1.4.1';
+export const VERSION = '1.4.2';
 
 const RUN = '/tmp/netcurfew';
 // Flash is written rarely: device history and statistics every 6 hours, on a
@@ -289,7 +289,7 @@ export function scan(cfg) {
 	let devs = {}, byip = {};
 
 	for (let l in leases()) {
-		devs[l.mac] = { mac: l.mac, ip: l.ip, hostname: l.hostname, online: false };
+		devs[l.mac] = { mac: l.mac, ip: l.ip, hostname: l.hostname, online: false, lease: true };
 		byip[l.ip] = l.mac;
 	}
 
@@ -844,8 +844,18 @@ export function build_nft(cfg, ev, live, ifaces) {
 	// switch between them at any moment (backhaul band change). Pair the IP with
 	// every relay MAC, otherwise the client loses new connections (known4) or
 	// escapes its block (block4) until the next scan.
-	let pairs = (l) => {
+	// An offline device keeps its last IP for rule building, but DHCP may have
+	// given that IP to someone else meanwhile: the current holder (online, else
+	// holding the lease) owns the IP . relay pairs, a stale record never does.
+	let holder = {};
+	for (let pass in [ 'lease', 'online' ])
+		for (let mac in keys(live.devices)) {
+			let d = live.devices[mac];
+			if (d.ip && !d.relay && d[pass]) holder[d.ip] = mac;
+		}
+	let pairs = (l, mac) => {
 		if (!l.via || !l.ip) return [];
+		if (holder[l.ip] && holder[l.ip] != mac) return [];
 		let vias = { [l.via]: true };
 		for (let r in keys(relay)) vias[r] = true;
 		return map(keys(vias), v => l.ip + ' . ' + v);
@@ -855,11 +865,11 @@ export function build_nft(cfg, ev, live, ifaces) {
 		for (let mac in keys(ev.devices)) {
 			let l = live.devices[mac] ?? {};
 			if (!relay[mac]) known[mac] = true;
-			for (let k in pairs(l)) known4[k] = true;
+			for (let k in pairs(l, mac)) known4[k] = true;
 			if (ev.devices[mac].state != 'blocked') continue;
 			blocked[mac] = true;
 			if (!relay[mac]) block[mac] = true;
-			for (let k in pairs(l)) block4[k] = true;
+			for (let k in pairs(l, mac)) block4[k] = true;
 			if (l.via) relay_blocked = true;
 		}
 	}

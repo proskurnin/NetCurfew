@@ -64,6 +64,11 @@ or the service itself.
   `ip neigh`. Up to 1.4.0 only the MAC of the last scan was there, and a
   dual-band repeater that switched its backhaul band cut the client for up to
   10 minutes. Fixed in 1.4.1: the IP is paired with every relay MAC.
+- The same IP in the block set too? `nft list set inet netcurfew block4 | grep <ip>`.
+  Block wins over allow. Up to 1.4.1 a blocked device that went offline kept
+  its last IP there, and the client that DHCP gave this IP to next was cut
+  until the blocked device came back. Fixed in 1.4.2: the current holder of
+  the IP owns it.
 - Drops of the rules since the last change of the rules:
   `nft list chain inet netcurfew lan` (counters).
 - `netcurfew tick` rescans now; if that brings the device back, it was this.
